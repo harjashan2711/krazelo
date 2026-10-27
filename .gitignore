@@ -50,3 +50,7 @@ next-env.d.ts
 /.playwright-cli/
 /test-results/
 *.tsbuildinfo
+
+# eval inputs and reports (transcripts are other people's work; reports hold generated text)
+/evals/golden/
+/evals/reports/

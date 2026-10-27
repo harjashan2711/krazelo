@@ -1,0 +1,124 @@
+{
+  "acceptedAt": "2026-10-27T13:20:07.279Z",
+  "from": "2026-10-27T13:20:00.454Z",
+  "aggregate": {
+    "talks": 5,
+    "complete": 5,
+    "clipVerifiedRate": 1,
+    "threadCitedRate": 1,
+    "threadOverLimit": 0,
+    "verifiedButNotInSource": 0,
+    "bannedHits": 0,
+    "linkedinOpeningOk": 5,
+    "newsletterSubjects": 5,
+    "medianFirstSectionMs": 2967,
+    "medianTotalMs": 8445
+  },
+  "talks": [
+    {
+      "id": "treasure",
+      "score": {
+        "sectionsPresent": 5,
+        "threadPosts": 6,
+        "threadCited": 6,
+        "threadOverLimit": 0,
+        "clips": 4,
+        "clipsVerified": 4,
+        "clipsParaphrased": 0,
+        "clipsNotFound": 0,
+        "verifiedButNotInSource": 0,
+        "bannedHits": 0,
+        "bannedPhrases": [],
+        "linkedinOpeningChars": 59,
+        "linkedinOpeningOk": true,
+        "newsletterHasSubject": true,
+        "firstSectionMs": 2529,
+        "totalMs": 8032
+      }
+    },
+    {
+      "id": "robinson",
+      "score": {
+        "sectionsPresent": 5,
+        "threadPosts": 7,
+        "threadCited": 7,
+        "threadOverLimit": 0,
+        "clips": 4,
+        "clipsVerified": 4,
+        "clipsParaphrased": 0,
+        "clipsNotFound": 0,
+        "verifiedButNotInSource": 0,
+        "bannedHits": 0,
+        "bannedPhrases": [],
+        "linkedinOpeningChars": 114,
+        "linkedinOpeningOk": true,
+        "newsletterHasSubject": true,
+        "firstSectionMs": 3231,
+        "totalMs": 13041
+      }
+    },
+    {
+      "id": "jobs",
+      "score": {
+        "sectionsPresent": 5,
+        "threadPosts": 7,
+        "threadCited": 7,
+        "threadOverLimit": 0,
+        "clips": 4,
+        "clipsVerified": 4,
+        "clipsParaphrased": 0,
+        "clipsNotFound": 0,
+        "verifiedButNotInSource": 0,
+        "bannedHits": 0,
+        "bannedPhrases": [],
+        "linkedinOpeningChars": 81,
+        "linkedinOpeningOk": true,
+        "newsletterHasSubject": true,
+        "firstSectionMs": 2967,
+        "totalMs": 11587
+      }
+    },
+    {
+      "id": "sinek",
+      "score": {
+        "sectionsPresent": 5,
+        "threadPosts": 7,
+        "threadCited": 7,
+        "threadOverLimit": 0,
+        "clips": 4,
+        "clipsVerified": 4,
+        "clipsParaphrased": 0,
+        "clipsNotFound": 0,
+        "verifiedButNotInSource": 0,
+        "bannedHits": 0,
+        "bannedPhrases": [],
+        "linkedinOpeningChars": 137,
+        "linkedinOpeningOk": true,
+        "newsletterHasSubject": true,
+        "firstSectionMs": 5898,
+        "totalMs": 8348
+      }
+    },
+    {
+      "id": "karpathy",
+      "score": {
+        "sectionsPresent": 5,
+        "threadPosts": 7,
+        "threadCited": 7,
+        "threadOverLimit": 0,
+        "clips": 4,
+        "clipsVerified": 4,
+        "clipsParaphrased": 0,
+        "clipsNotFound": 0,
+        "verifiedButNotInSource": 0,
+        "bannedHits": 0,
+        "bannedPhrases": [],
+        "linkedinOpeningChars": 117,
+        "linkedinOpeningOk": true,
+        "newsletterHasSubject": true,
+        "firstSectionMs": 2814,
+        "totalMs": 8445
+      }
+    }
+  ]
+}

@@ -10,7 +10,10 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "shots": "node scripts/studio-shots.mjs",
-    "e2e": "node scripts/e2e-live.mjs"
+    "e2e": "node scripts/e2e-live.mjs",
+    "evals:fetch": "node scripts/evals-fetch.mjs",
+    "evals": "vitest run --config vitest.evals.config.ts",
+    "evals:accept": "node scripts/evals-accept.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.104",

@@ -1,0 +1,10 @@
+{
+  "note": "Public talks with captions, chosen to differ in length and style. Transcripts are fetched into evals/golden (git-ignored) by `npm run evals:fetch`.",
+  "talks": [
+    { "id": "treasure", "videoId": "eIho2S0ZahI", "style": "TED talk, about 10 minutes, one speaker, list structure" },
+    { "id": "robinson", "videoId": "iG9CE55wbtY", "style": "TED talk, about 19 minutes, humour and long stories" },
+    { "id": "jobs", "videoId": "UF8uR6Z6KLc", "style": "Commencement speech, about 15 minutes, three personal stories" },
+    { "id": "sinek", "videoId": "qp0HIF3SfI4", "style": "TED talk, about 18 minutes, one repeated idea" },
+    { "id": "karpathy", "videoId": "zjkBMFhNj_g", "style": "Technical lecture, about an hour, dense and numeric" }
+  ]
+}
