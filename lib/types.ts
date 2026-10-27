@@ -22,6 +22,12 @@ export type Verification = "Verified" | "Paraphrased" | "Not found";
 
 export type SectionId = "hooks" | "thread" | "linkedin" | "clips" | "newsletter";
 
+/** Formats written on request, after the first five, so the default run stays quick. */
+export type ExtraId = "article" | "youtube" | "captions";
+export const EXTRA_IDS: readonly ExtraId[] = ["article", "youtube", "captions"];
+/** Anything the generator can write. */
+export type FormatId = SectionId | ExtraId;
+
 export const SECTION_IDS: readonly SectionId[] = [
   "hooks",
   "thread",
@@ -98,6 +104,8 @@ export interface Campaign {
   newsletter: string;
   /** The order of the week plan, as post ids. Absent until the user moves a day. */
   weekOrder?: string[];
+  /** Formats added after the first run: the article, the YouTube description, the captions. */
+  extras?: Partial<Record<ExtraId, string>>;
 }
 
 export interface SectionPayloads {
@@ -106,6 +114,9 @@ export interface SectionPayloads {
   linkedin: string;
   clips: ClipMoment[];
   newsletter: string;
+  article: string;
+  youtube: string;
+  captions: string;
 }
 
 /** Newline-delimited JSON events sent from /api/generate. */
@@ -114,11 +125,11 @@ export type StreamEvent =
   | { type: "meta"; meta: SourceMeta }
   | {
       type: "section";
-      section: SectionId;
-      data: SectionPayloads[SectionId];
+      section: FormatId;
+      data: SectionPayloads[FormatId];
       final: boolean;
     }
-  | { type: "section-error"; section: SectionId; error: string }
+  | { type: "section-error"; section: FormatId; error: string }
   | { type: "error"; error: string; needsTranscript?: boolean }
   | { type: "done"; timings: Record<string, number> };
 
@@ -137,8 +148,10 @@ export type GenerateRequest = {
   audience?: string;
   voiceSample?: string;
   includeEmojis?: boolean;
-  /** Only (re)generate these sections. Defaults to all five. */
-  sections?: SectionId[];
+  /** Brand kit settings that shape the writing. */
+  brand?: { avoidWords?: string; signOff?: string };
+  /** Only (re)generate these sections. Defaults to the first five. */
+  sections?: FormatId[];
 };
 
 export function emptyCampaign(partial: Partial<Campaign> = {}): Campaign {

@@ -146,3 +146,52 @@ export function sampleCampaign(): Campaign {
     newsletter: SAMPLE_NEWSLETTER,
   };
 }
+
+// --- On-request formats -------------------------------------------------------------------------
+
+export const SAMPLE_ARTICLE = `# We deleted the setup wizard and activation doubled
+
+Our median customer took 14 days to see their first report. We called that normal for enterprise software. It was a choice we had never looked at.
+
+## Sixty percent of tickets were the same three questions
+
+Dana in support pulled the tickets. Sixty percent were about the same three setup steps. We had been answering one question for a year, and nobody had counted.
+
+## We showed the result first
+
+> They want to see the result first.
+
+So we deleted the setup wizard and loaded a sample dataset into every new account. A new user now sees a finished report in under four minutes without connecting anything. Connecting their own data moved to day two, after they already cared.
+
+## What changed
+
+Activation went from 19% to 44% in six weeks. We also dropped the seven-email welcome sequence for one email, from a human, asking a question. It got a 31% reply rate. The seven emails never cracked 5%.
+
+Track time to first value, not time to signup. It is the first number on our Monday dashboard now.`;
+
+export const SAMPLE_YOUTUBE = `We cut onboarding from 14 days to 3 by deleting the setup wizard. Here is what support tickets showed us and what we did about it.
+
+You will see the numbers behind the change, why one human email beat seven automated ones, and the single metric we now check every Monday.
+
+Chapters
+0:00 The 14-day problem
+1:15 What the support tickets showed
+2:44 Sample data instead of a wizard
+4:10 Activation from 19% to 44%
+6:50 One human email beat seven
+9:00 The one number to track`;
+
+export const SAMPLE_CAPTIONS = `## Threads
+We cut onboarding from 14 days to 3 by deleting the setup wizard and loading sample data into every new account. Activation went from 19% to 44% in six weeks. The part nobody expects: customers did not want to configure first. They wanted to see the result.
+
+## Bluesky
+We deleted our setup wizard and loaded sample data into every new account. Activation went from 19% to 44% in six weeks.
+
+## Instagram
+14 days to a first report. We called that normal.
+
+Then we pulled the support tickets: 60% were the same three setup questions.
+
+So we deleted the wizard and showed a finished report on day one. Activation: 19% to 44%.
+
+#onboarding #saas #productgrowth #customersuccess`;

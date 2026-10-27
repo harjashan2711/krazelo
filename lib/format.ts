@@ -79,6 +79,12 @@ export function campaignToMarkdown(campaign: Campaign, numbered = true): string 
     parts.push(`## Clip moments\n\n${clips.join("\n\n")}`);
   }
 
+  // Added formats come after the five. The article keeps its own headings, moved down two levels.
+  const demote = (md: string) => md.replace(/^(#{1,4}) /gm, "$1## ");
+  if (campaign.extras?.article?.trim()) parts.push(`## Blog article\n\n${demote(campaign.extras.article.trim())}`);
+  if (campaign.extras?.youtube?.trim()) parts.push(`## YouTube description\n\n${campaign.extras.youtube.trim()}`);
+  if (campaign.extras?.captions?.trim()) parts.push(`## Short captions\n\n${demote(campaign.extras.captions.trim())}`);
+
   if (campaign.hooks.length > 0) {
     parts.push(`## Opening hooks\n\n${campaign.hooks.map((h) => `- **${h.angle}:** ${h.hook}`).join("\n")}`);
   }

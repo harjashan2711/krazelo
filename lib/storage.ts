@@ -116,6 +116,11 @@ export interface Prefs {
   voiceId: string | null;
   /** Name shown on the X and LinkedIn previews. */
   displayName: string;
+  /** Brand kit: handle without the @, LinkedIn headline, words to avoid, newsletter sign-off. */
+  handle: string;
+  headline: string;
+  avoidWords: string;
+  signOff: string;
 }
 
 export const DEFAULT_PREFS: Prefs = {
@@ -125,6 +130,10 @@ export const DEFAULT_PREFS: Prefs = {
   numberedThread: true,
   voiceId: null,
   displayName: "Your Name",
+  handle: "",
+  headline: "",
+  avoidWords: "",
+  signOff: "",
 };
 
 export const prefsStore = createLocalStore<Prefs>(

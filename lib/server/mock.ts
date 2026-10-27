@@ -1,5 +1,7 @@
 import {
+  SAMPLE_ARTICLE,
   SAMPLE_AUTHOR,
+  SAMPLE_CAPTIONS,
   SAMPLE_HOOKS,
   SAMPLE_LINKEDIN,
   SAMPLE_NEWSLETTER,
@@ -8,10 +10,11 @@ import {
   SAMPLE_TIMELINE,
   SAMPLE_TITLE,
   SAMPLE_TRANSCRIPT,
+  SAMPLE_YOUTUBE,
   sampleClips,
 } from "../mock-fixtures";
 import { countWords } from "../transcript";
-import type { SectionId, SectionPayloads, SourceMeta, StreamEvent } from "../types";
+import type { FormatId, SectionPayloads, SourceMeta, StreamEvent } from "../types";
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
@@ -48,13 +51,13 @@ export function mockMeta(): SourceMeta {
 
 /** Deterministic stand-in for the real pipeline. Enabled with SCRIPTMATRIX_MOCK=1. */
 export async function runMock(
-  sections: readonly SectionId[],
+  sections: readonly FormatId[],
   emit: (event: StreamEvent) => void
 ): Promise<Record<string, number>> {
-  const send = <S extends SectionId>(section: S, data: SectionPayloads[S], final: boolean) =>
+  const send = <S extends FormatId>(section: S, data: SectionPayloads[S], final: boolean) =>
     emit({ type: "section", section, data, final });
 
-  const tasks: Record<SectionId, () => Promise<void>> = {
+  const tasks: Record<FormatId, () => Promise<void>> = {
     hooks: async () => {
       await sleep(350);
       let thesis = "";
@@ -90,6 +93,21 @@ export async function runMock(
         await sleep(240);
       }
       send("clips", clips, true);
+    },
+    article: async () => {
+      await sleep(700);
+      await typeOut(SAMPLE_ARTICLE, (t) => send("article", t, false), 6, 22);
+      send("article", SAMPLE_ARTICLE, true);
+    },
+    youtube: async () => {
+      await sleep(600);
+      await typeOut(SAMPLE_YOUTUBE, (t) => send("youtube", t, false), 6, 22);
+      send("youtube", SAMPLE_YOUTUBE, true);
+    },
+    captions: async () => {
+      await sleep(500);
+      await typeOut(SAMPLE_CAPTIONS, (t) => send("captions", t, false), 6, 22);
+      send("captions", SAMPLE_CAPTIONS, true);
     },
     newsletter: async () => {
       await sleep(1100);

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { SectionId } from "../types";
+import type { FormatId } from "../types";
 
 /** Settings that shape every section of one generation. */
 export interface VoiceSettings {
@@ -7,6 +7,10 @@ export interface VoiceSettings {
   audience: string;
   voiceSample: string;
   includeEmojis: boolean;
+  /** Words and phrases the writer never uses. */
+  avoidWords: string[];
+  /** A closing line for the newsletter, used word for word. Empty for none. */
+  signOff: string;
 }
 
 // The system prompt and transcript block are byte-identical across all five sections of a
@@ -40,7 +44,7 @@ CRAFT
 
 STYLE
 - ${voiceBlock}
-- ${emojiRule}
+- ${emojiRule}${voice.avoidWords.length ? `\n- Never use these words or phrases, which the writer avoids: ${voice.avoidWords.join(", ")}.` : ""}
 - Never use stock AI openers or phrases: "In today's...", "Let's dive in", "game-changer", "here's the kicker", "in a world where".
 - Never use "It's not X, it's Y" contrasts or lists of three adjectives for padding.
 - Never use the words: delve, tapestry, pivotal, underscore, unlock, testament, beacon, symphony.
@@ -130,9 +134,44 @@ export const newsletterSchema = z.object({
     .describe("Exactly three bullets, each an action or rule the reader can use, starting with a verb."),
 });
 
+export const articleSchema = z.object({
+  title: z.string().describe("A specific headline under 70 characters, with no subtitle after a colon."),
+  body: z
+    .string()
+    .describe("Markdown, 700 to 1,000 words: an opening paragraph, 3 to 5 sections under ## headings, one block-quote pull quote, a short close."),
+});
+
+export function youtubeSchema(timed: boolean) {
+  return z.object({
+    description: z
+      .string()
+      .describe("Two short paragraphs, under 900 characters in total. The first sentence is under 150 characters and says what a viewer gets."),
+    ...(timed
+      ? {
+          chapters: z
+            .array(
+              z.object({
+                sec: z.number().describe("Integer second where the chapter begins."),
+                title: z.string().describe("Specific, sentence case, under 50 characters, without a timestamp."),
+              })
+            )
+            .describe("6 to 12 chapters in order. The first is at second 0."),
+        }
+      : {}),
+  });
+}
+
+export const captionsSchema = z.object({
+  threads: z.string().describe("Under 450 characters, conversational, one idea."),
+  bluesky: z.string().describe("Under 280 characters, one or two sentences, no hashtags."),
+  instagram: z
+    .string()
+    .describe("A hook line, 2 to 4 short lines, a blank line, then 3 to 5 lowercase hashtags. Under 600 characters in total."),
+});
+
 // --- Section tasks -------------------------------------------------------------
 
-export function taskFor(section: SectionId, timed: boolean): string {
+export function taskFor(section: FormatId, timed: boolean, signOff = ""): string {
   switch (section) {
     case "hooks":
       return `Find the core thesis of this transcript and write five opening hooks for posts about it.
@@ -156,11 +195,27 @@ export function taskFor(section: SectionId, timed: boolean): string {
       return `Pick the 4 strongest standalone moments for short video clips.${timed ? "\n- startSec is the integer second from the [123s] markers where the moment begins." : ""}
 - headline: a caption hook under 75 characters.
 - quote: one or two sentences copied EXACTLY from the transcript, word for word.`;
+    case "article":
+      return `Write a blog article of 700 to 1,000 words from this talk, in the first person as the speaker.
+- title: specific, under 70 characters, with no subtitle after a colon.
+- body, in Markdown: open with a paragraph that states the tension or the surprising result. Then 3 to 5 sections, each under a ## heading that says something specific (never "Introduction" or "Conclusion"). Short paragraphs. Concrete names, numbers and scenes from the transcript.
+- Include exactly one pull quote as a Markdown block quote (a line that starts with "> "), copied word for word from the transcript.
+- End with a short closing paragraph that says what to do or think differently. Do not write "In conclusion".
+- Do not repeat the title as a heading inside the body.`;
+    case "youtube":
+      return `Write a YouTube description and chapters for this video.
+- description: two short paragraphs, under 900 characters in total. The first sentence is under 150 characters because it is what shows in search, and it says what a viewer gets. No hashtags, no "like and subscribe", no links of any kind.${timed ? "\n- chapters: 6 to 12, in order through the talk, each with the integer second from the [123s] markers where it begins. The first chapter is at second 0. Titles are specific, in sentence case, under 50 characters, and do not contain the timestamp." : ""}`;
+    case "captions":
+      return `Write three captions for this talk, each shaped for its platform.
+- threads: under 450 characters, conversational, one idea, ending on a plain line.
+- bluesky: under 280 characters, one or two sentences, no hashtags.
+- instagram: a first line under 125 characters that works as a hook, then 2 to 4 short lines, then a blank line, then 3 to 5 lowercase hashtags specific to the topic (not generic ones such as #motivation). Under 600 characters in total.
+- Do not reuse the same sentence in more than one caption.`;
     case "newsletter":
       return `Write a newsletter dispatch the reader will finish.
 - subject: under 55 characters, specific, honest curiosity. No clickbait, no emoji.
 - body: 190 to 260 words in 3 or 4 short paragraphs separated by blank lines. Paragraph 1 opens on a concrete moment or claim from the talk. Paragraph 2 says what happened or what the speaker argued, with names and numbers. Paragraph 3 says why it matters to the reader. A final short paragraph gives one thing to try this week. Address the reader as "you".
-- takeaways: exactly three bullets. Each is an action or a rule, starts with a verb, and does not repeat a sentence from the body.`;
+- takeaways: exactly three bullets. Each is an action or a rule, starts with a verb, and does not repeat a sentence from the body.${signOff ? `\n- End the body with this sign-off on its own last line, exactly as written: "${signOff}"` : ""}`;
   }
 }
 

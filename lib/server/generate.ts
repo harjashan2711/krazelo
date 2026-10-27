@@ -3,13 +3,14 @@ import { stripThreadNumbering, formatTimecode } from "../format";
 import { plainText, toPromptTranscript } from "../transcript";
 import type {
   ClipMoment,
-  SectionId,
+  FormatId,
   SectionPayloads,
   StreamEvent,
   ThreadPost,
 } from "../types";
 import { snapToSegment, verifyQuote } from "../verification";
 import { explainFailure } from "./errors";
+import { composeArticle, composeCaptions, composeYoutube } from "./extras";
 import { normalizeNumbers } from "./normalize";
 import {
   fastThinking,
@@ -22,13 +23,16 @@ import {
 } from "./models";
 import {
   buildSourceBlock,
+  articleSchema,
   buildSystemPrompt,
+  captionsSchema,
   clipsSchema,
   hooksSchema,
   linkedinSchema,
   newsletterSchema,
   taskFor,
   threadSchema,
+  youtubeSchema,
   type VoiceSettings,
 } from "./prompts";
 import type { Source } from "./source";
@@ -40,7 +44,10 @@ const FIRST_OUTPUT_MS = 20_000;
 const SECTION_TOTAL_MS = 60_000;
 const PARTIAL_EMIT_INTERVAL_MS = 90;
 
-const SECTION_ROLE: Record<SectionId, ModelRole> = {
+const SECTION_ROLE: Record<FormatId, ModelRole> = {
+  article: "writer",
+  youtube: "writer",
+  captions: "fast",
   hooks: "fast",
   clips: "fast",
   thread: "writer",
@@ -52,6 +59,7 @@ type Emit = (event: StreamEvent) => void;
 
 interface Context {
   source: Source;
+  voice: VoiceSettings;
   system: string;
   sourceBlock: string;
   corpus: string;
@@ -69,20 +77,26 @@ interface Loose {
   subject?: string;
   body?: string;
   takeaways?: Array<string | undefined>;
+  title?: string;
+  description?: string;
+  chapters?: Array<{ sec?: number; title?: string } | undefined>;
+  threads?: string;
+  bluesky?: string;
+  instagram?: string;
 }
 
-function toPayload<S extends SectionId>(
+function toPayload<S extends FormatId>(
   section: S,
   raw: Loose,
   ctx: Context,
   final: boolean
 ): SectionPayloads[S];
 function toPayload(
-  section: SectionId,
+  section: FormatId,
   raw: Loose,
   ctx: Context,
   final: boolean
-): SectionPayloads[SectionId] {
+): SectionPayloads[FormatId] {
   const { segments, hasTiming } = ctx.source;
 
   switch (section) {
@@ -129,6 +143,25 @@ function toPayload(
       return final ? clips.sort((a, b) => a.startSec - b.startSec) : clips;
     }
 
+    case "article":
+      return composeArticle(raw.title ?? "", normalizeNumbers(raw.body ?? ""), ctx.corpus, final);
+
+    case "youtube":
+      return composeYoutube(
+        normalizeNumbers(raw.description ?? ""),
+        (raw.chapters ?? []).filter((c): c is { sec?: number; title?: string } => Boolean(c)),
+        segments,
+        // Chapters need real timestamps, and a half-streamed list is not worth snapping.
+        hasTiming && final
+      );
+
+    case "captions":
+      return composeCaptions({
+        threads: normalizeNumbers(raw.threads ?? ""),
+        bluesky: normalizeNumbers(raw.bluesky ?? ""),
+        instagram: normalizeNumbers(raw.instagram ?? ""),
+      });
+
     case "newsletter": {
       const subject = raw.subject?.trim();
       const body = raw.body?.trim();
@@ -141,8 +174,14 @@ function toPayload(
   }
 }
 
-function schemaFor(section: SectionId, timed: boolean) {
+function schemaFor(section: FormatId, timed: boolean) {
   switch (section) {
+    case "article":
+      return articleSchema;
+    case "youtube":
+      return youtubeSchema(timed);
+    case "captions":
+      return captionsSchema;
     case "hooks":
       return hooksSchema;
     case "thread":
@@ -157,7 +196,7 @@ function schemaFor(section: SectionId, timed: boolean) {
 }
 
 /** True once a payload carries something worth showing (the first partials are often empty). */
-function hasContent(section: SectionId, payload: SectionPayloads[SectionId]): boolean {
+function hasContent(section: FormatId, payload: SectionPayloads[FormatId]): boolean {
   if (section === "hooks") {
     const p = payload as SectionPayloads["hooks"];
     return p.thesis.length > 0 || p.hooks.length > 0;
@@ -170,7 +209,7 @@ function hasContent(section: SectionId, payload: SectionPayloads[SectionId]): bo
  * HEDGE_AFTER_MS, the next model starts in parallel and the first to produce real content wins
  * (the loser is cancelled). A model that errors or goes silent is replaced immediately.
  */
-async function runSection(section: SectionId, ctx: Context): Promise<number> {
+async function runSection(section: FormatId, ctx: Context): Promise<number> {
   const started = Date.now();
   const timed = ctx.source.hasTiming;
   const schema = schemaFor(section, timed);
@@ -216,7 +255,7 @@ async function runSection(section: SectionId, ctx: Context): Promise<number> {
             role: "user",
             content: [
               { type: "text", text: ctx.sourceBlock },
-              { type: "text", text: `TASK\n${taskFor(section, timed)}` },
+              { type: "text", text: `TASK\n${taskFor(section, timed, ctx.voice.signOff)}` },
             ],
           },
         ],
@@ -319,7 +358,7 @@ async function runSection(section: SectionId, ctx: Context): Promise<number> {
 export interface GenerateOptions {
   source: Source;
   voice: VoiceSettings;
-  sections: readonly SectionId[];
+  sections: readonly FormatId[];
   signal?: AbortSignal;
   emit: Emit;
 }
@@ -335,6 +374,7 @@ export async function generateSections({
   const transcript = toPromptTranscript(source.segments, source.hasTiming);
   const ctx: Context = {
     source,
+    voice,
     system: buildSystemPrompt(voice),
     sourceBlock: buildSourceBlock(source.title, source.author, transcript, source.hasTiming),
     corpus: plainText(source.segments),

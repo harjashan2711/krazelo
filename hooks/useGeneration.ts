@@ -4,8 +4,11 @@ import { useCallback, useEffect, useReducer, useRef } from "react";
 import { readEvents } from "@/lib/stream-parser";
 import {
   emptyCampaign,
+  EXTRA_IDS,
   SECTION_IDS,
   type Campaign,
+  type ExtraId,
+  type FormatId,
   type GenerateRequest,
   type SectionId,
   type SectionPayloads,
@@ -32,6 +35,8 @@ export interface GenerationState {
   meta: SourceMeta | null;
   campaign: Campaign | null;
   sections: Record<SectionId, SectionState>;
+  /** Status of the formats added after the first run. */
+  extras: Record<ExtraId, SectionState>;
   timings: Record<string, number> | null;
 }
 
@@ -43,6 +48,14 @@ const idleSections = (): Record<SectionId, SectionState> => ({
   newsletter: { status: "idle" },
 });
 
+const idleExtras = (): Record<ExtraId, SectionState> => ({
+  article: { status: "idle" },
+  youtube: { status: "idle" },
+  captions: { status: "idle" },
+});
+
+const isExtra = (id: FormatId): id is ExtraId => (EXTRA_IDS as readonly string[]).includes(id);
+
 const initialState: GenerationState = {
   phase: "idle",
   stage: "",
@@ -52,19 +65,24 @@ const initialState: GenerationState = {
   meta: null,
   campaign: null,
   sections: idleSections(),
+  extras: idleExtras(),
   timings: null,
 };
 
 type Action =
-  | { type: "start"; campaign: Campaign; sections: readonly SectionId[]; keepMeta: boolean }
+  | { type: "start"; campaign: Campaign; sections: readonly FormatId[]; keepMeta: boolean }
   | { type: "event"; event: StreamEvent }
   | { type: "fail"; error: string; action?: ErrorAction }
   | { type: "load"; campaign: Campaign }
   | { type: "edit"; update: (c: Campaign) => Campaign }
   | { type: "reset" };
 
-function applySection<S extends SectionId>(c: Campaign, section: S, data: SectionPayloads[S]): Campaign {
+function applySection<S extends FormatId>(c: Campaign, section: S, data: SectionPayloads[S]): Campaign {
   switch (section) {
+    case "article":
+    case "youtube":
+    case "captions":
+      return { ...c, extras: { ...c.extras, [section]: data as string } };
     case "hooks": {
       const d = data as SectionPayloads["hooks"];
       return { ...c, thesis: d.thesis, hooks: d.hooks };
@@ -93,6 +111,14 @@ function reducer(state: GenerationState, action: Action): GenerationState {
             ? { status: "done" }
             : { status: "idle" };
       }
+      const extras = idleExtras();
+      for (const id of EXTRA_IDS) {
+        extras[id] = action.sections.includes(id)
+          ? { status: "waiting" }
+          : state.extras[id].status === "done"
+            ? { status: "done" }
+            : { status: "idle" };
+      }
       return {
         ...initialState,
         phase: "running",
@@ -100,6 +126,7 @@ function reducer(state: GenerationState, action: Action): GenerationState {
         campaign: action.campaign,
         meta: action.keepMeta ? state.meta : null,
         sections,
+        extras,
       };
     }
 
@@ -130,21 +157,22 @@ function reducer(state: GenerationState, action: Action): GenerationState {
 
         case "section": {
           if (!state.campaign) return state;
+          const status = { status: e.final ? ("done" as const) : ("writing" as const) };
           return {
             ...state,
             campaign: applySection(state.campaign, e.section, e.data),
-            sections: {
-              ...state.sections,
-              [e.section]: { status: e.final ? "done" : "writing" },
-            },
+            ...(isExtra(e.section)
+              ? { extras: { ...state.extras, [e.section]: status } }
+              : { sections: { ...state.sections, [e.section]: status } }),
           };
         }
 
-        case "section-error":
-          return {
-            ...state,
-            sections: { ...state.sections, [e.section]: { status: "error", error: e.error } },
-          };
+        case "section-error": {
+          const failed = { status: "error" as const, error: e.error };
+          return isExtra(e.section)
+            ? { ...state, extras: { ...state.extras, [e.section]: failed } }
+            : { ...state, sections: { ...state.sections, [e.section]: failed } };
+        }
 
         case "error":
           return {
@@ -175,11 +203,14 @@ function reducer(state: GenerationState, action: Action): GenerationState {
     case "load": {
       const sections = idleSections();
       for (const id of SECTION_IDS) sections[id] = { status: "done" };
+      const extras = idleExtras();
+      for (const id of EXTRA_IDS) if (action.campaign.extras?.[id]) extras[id] = { status: "done" };
       return {
         ...initialState,
         phase: "done",
         campaign: action.campaign,
         sections,
+        extras,
         meta: null,
       };
     }
@@ -188,7 +219,7 @@ function reducer(state: GenerationState, action: Action): GenerationState {
       return state.campaign ? { ...state, campaign: action.update(state.campaign) } : state;
 
     case "reset":
-      return { ...initialState, sections: idleSections() };
+      return { ...initialState, sections: idleSections(), extras: idleExtras() };
   }
 }
 
@@ -210,7 +241,7 @@ export function useGeneration() {
   useEffect(() => () => abortRef.current?.abort(), []);
 
   const run = useCallback(
-    async (params: GenerateParams, sections: readonly SectionId[], keepMeta: boolean) => {
+    async (params: GenerateParams, sections: readonly FormatId[], keepMeta: boolean) => {
       abortRef.current?.abort();
       const controller = new AbortController();
       abortRef.current = controller;
@@ -281,6 +312,20 @@ export function useGeneration() {
   );
 
   /**
+   * Write one more format from the same source. Returns false when there is nothing to write from,
+   * such as pasted work reopened from history.
+   */
+  const addFormat = useCallback(
+    (id: ExtraId) => {
+      const last = lastRequest.current;
+      if (!last) return false;
+      void run(last, [id], true);
+      return true;
+    },
+    [run]
+  );
+
+  /**
    * Rewrite all five sections in a new tone, audience or voice, from the same source. Returns
    * false when there is nothing to rewrite from, such as pasted work reopened from history.
    */
@@ -313,5 +358,5 @@ export function useGeneration() {
     dispatch({ type: "reset" });
   }, []);
 
-  return { state, generate, regenerate, restyle, cancel, load, edit, reset };
+  return { state, generate, regenerate, restyle, addFormat, cancel, load, edit, reset };
 }

@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { MAX_AVOID_FIELD, MAX_SIGN_OFF, parseAvoidWords } from "@/lib/brand";
 import { extractVideoId } from "@/lib/transcript";
-import { AUDIENCES, SECTION_IDS, TONES, type StreamEvent } from "@/lib/types";
+import { AUDIENCES, EXTRA_IDS, SECTION_IDS, TONES, type FormatId, type StreamEvent } from "@/lib/types";
 import { generateSections } from "@/lib/server/generate";
 import { hasApiKey, isMockMode } from "@/lib/server/models";
 import { mockMeta, runMock } from "@/lib/server/mock";
@@ -31,7 +32,10 @@ const bodySchema = z.object({
   audience: z.string().optional(),
   voiceSample: z.string().max(2_500).optional(),
   includeEmojis: z.boolean().optional(),
-  sections: z.array(z.enum(SECTION_IDS as [string, ...string[]])).optional(),
+  brand: z
+    .object({ avoidWords: z.string().max(MAX_AVOID_FIELD).optional(), signOff: z.string().max(MAX_SIGN_OFF).optional() })
+    .optional(),
+  sections: z.array(z.enum([...SECTION_IDS, ...EXTRA_IDS] as [string, ...string[]])).optional(),
 });
 
 function fail(error: string, status: number, extra: Record<string, unknown> = {}) {
@@ -86,7 +90,7 @@ export async function POST(req: Request) {
   const tone = TONES.find((t) => t === body.tone) ?? TONES[0];
   const audience = AUDIENCES.find((a) => a === body.audience) ?? AUDIENCES[0];
   const sections = body.sections?.length
-    ? (body.sections as (typeof SECTION_IDS)[number][])
+    ? (body.sections as FormatId[])
     : SECTION_IDS;
 
   // Plan limits apply to full generations only; regenerating one section is free.
@@ -214,6 +218,8 @@ export async function POST(req: Request) {
             audience,
             voiceSample: body.voiceSample?.trim() ?? "",
             includeEmojis: Boolean(body.includeEmojis),
+            avoidWords: parseAvoidWords(body.brand?.avoidWords),
+            signOff: body.brand?.signOff?.trim() ?? "",
           },
           sections,
           signal: abort.signal,

@@ -208,3 +208,125 @@ test.describe("share links", () => {
     await expect(page.getByRole("link", { name: "Make your own" })).toBeVisible();
   });
 });
+
+test.describe("brand kit", () => {
+  test("shows the handle and headline on previews, and sends the writing settings with the next run", async ({ page }) => {
+    const requests: Array<Record<string, unknown>> = [];
+    await mockGenerate(page, requests);
+    await page.goto("/studio");
+
+    await page.getByRole("button", { name: "Brand kit" }).click();
+    await page.getByLabel("Your name").fill("Dana Reyes");
+    await page.getByLabel("Handle").fill("@danareyes");
+    await page.getByLabel("LinkedIn headline").fill("Founder at Acme");
+    await page.getByLabel("Words to avoid").fill("leverage, circle back");
+    await page.getByLabel("Newsletter sign-off").fill("Until next week, Dana");
+    await expect(page.getByLabel("Handle")).toHaveValue("danareyes");
+    await page.keyboard.press("Escape");
+
+    await page.getByLabel("YouTube link").fill("https://youtu.be/dQw4w9WgXcQ");
+    await page.getByRole("button", { name: "Write my posts" }).click();
+    await expect(page.getByText(/Finished in/)).toBeVisible();
+
+    expect(requests[0].brand).toEqual({ avoidWords: "leverage, circle back", signOff: "Until next week, Dana" });
+
+    await page.getByRole("tab", { name: "X thread" }).click();
+    await expect(page.getByText("@danareyes").first()).toBeVisible();
+    await page.getByRole("tab", { name: "LinkedIn" }).click();
+    await expect(page.getByText("Founder at Acme")).toBeVisible();
+  });
+
+  test("flags a word the writer avoids, and the flag clears when it is removed", async ({ page }) => {
+    await page.goto("/studio");
+    await page.getByRole("button", { name: "Brand kit" }).click();
+    await page.getByLabel("Words to avoid").fill("onboarding");
+    await page.keyboard.press("Escape");
+
+    await page.getByRole("button", { name: "Load the sample output" }).click();
+    await page.getByRole("tab", { name: "X thread" }).click();
+    const post = page.getByRole("textbox", { name: "Post 1" });
+    await post.fill("We rebuilt onboarding from scratch.");
+    await expect(page.getByText("Uses a word you avoid: onboarding.")).toBeVisible();
+    await post.fill("We rebuilt setup from scratch.");
+    await expect(page.getByText("Uses a word you avoid")).toHaveCount(0);
+  });
+});
+
+test.describe("more formats", () => {
+  async function generated(page: import("@playwright/test").Page, requests: Array<Record<string, unknown>> = []) {
+    await mockGenerate(page, requests);
+    await page.goto("/studio");
+    await page.getByLabel("YouTube link").fill("https://youtu.be/dQw4w9WgXcQ");
+    await page.getByRole("button", { name: "Write my posts" }).click();
+    await expect(page.getByText(/Finished in/)).toBeVisible();
+  }
+
+  test("adds a blog article from the same video, without writing the other formats again", async ({ page }) => {
+    const requests: Array<Record<string, unknown>> = [];
+    await generated(page, requests);
+
+    await page.getByRole("button", { name: "Add a format" }).click();
+    await page.getByRole("menuitem", { name: /Blog article/ }).click();
+
+    await expect(page.getByRole("tab", { name: "Article" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("textbox", { name: "Blog article" })).toHaveValue(/^# We deleted the setup wizard/);
+    await expect(page.getByText(/^\d+ words$/)).toBeVisible();
+
+    expect(requests).toHaveLength(2);
+    expect(requests[1].sections).toEqual(["article"]);
+    // The transcript the server already holds is reused.
+    expect(requests[1].sourceId).toBe("yt:test");
+    // The other tabs keep what they had.
+    await page.getByRole("tab", { name: "X thread" }).click();
+    await expect(page.getByRole("textbox", { name: "Post 1" })).toHaveValue(/Our median customer/);
+  });
+
+  test("YouTube chapters are checked, and captions are counted against each platform's limit", async ({ page }) => {
+    await generated(page);
+
+    await page.getByRole("button", { name: "Add a format" }).click();
+    await page.getByRole("menuitem", { name: /YouTube description/ }).click();
+    await expect(page.getByRole("textbox", { name: "YouTube description" })).toHaveValue(/Chapters\n0:00 /);
+    await expect(page.getByText("6 chapters")).toBeVisible();
+
+    await page.getByRole("button", { name: "Add a format" }).click();
+    await page.getByRole("menuitem", { name: /Short captions/ }).click();
+    await expect(page.getByRole("textbox", { name: "Threads caption" })).toBeVisible();
+    await expect(page.getByRole("textbox", { name: "Bluesky caption" })).toHaveValue(/Activation went from 19%/);
+    await expect(page.getByText(/^\d+\/300$/)).toBeVisible();
+
+    // Past the limit, the counter turns red.
+    await page.getByRole("textbox", { name: "Bluesky caption" }).fill("x".repeat(320));
+    await expect(page.getByText("320/300")).toHaveClass(/text-live/);
+  });
+
+  test("added formats are saved with the work, and included in the Markdown download", async ({ page }) => {
+    await generated(page);
+    await page.getByRole("button", { name: "Add a format" }).click();
+    await page.getByRole("menuitem", { name: /Blog article/ }).click();
+    await expect(page.getByRole("textbox", { name: "Blog article" })).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByRole("tab", { name: "Article" })).toBeVisible();
+
+    const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Download \.md/ }).click()]);
+    const md = (await readDownload(download)).toString("utf8");
+    expect(md).toContain("## Blog article");
+    expect(md).toContain("### We deleted the setup wizard and activation doubled");
+  });
+
+  test("the menu offers only what has not been added yet", async ({ page }) => {
+    await generated(page);
+    await page.getByRole("button", { name: "Add a format" }).click();
+    await expect(page.getByRole("menuitem")).toHaveCount(3);
+    await page.getByRole("menuitem", { name: /Blog article/ }).click();
+    await page.getByRole("button", { name: "Add a format" }).click();
+    await expect(page.getByRole("menuitem")).toHaveCount(2);
+  });
+
+  test("a sample has no source to write from, so it does not offer more formats", async ({ page }) => {
+    await page.goto("/studio");
+    await page.getByRole("button", { name: "Load the sample output" }).click();
+    await expect(page.getByRole("button", { name: "Add a format" })).toHaveCount(0);
+  });
+});

@@ -10,7 +10,7 @@ import { copyToClipboard, downloadBlob, downloadText } from "@/lib/download";
 import { renderQuoteCard } from "@/lib/quote-card";
 import { firstThreadPost, shareToLinkedIn, shareToX } from "@/lib/share";
 import { DEFAULT_PREFS, prefsStore, updatePrefs } from "@/lib/storage";
-import type { Campaign, ClipMoment, SectionId, Verification } from "@/lib/types";
+import type { Campaign, ClipMoment, FormatId, Verification } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { nearestSegment } from "@/lib/verification";
 import { EditableBlock } from "./EditableBlock";
@@ -22,6 +22,10 @@ export interface PanelProps {
   running: boolean;
   /** The name shown on posts, as the platform would show it. */
   displayName: string;
+  /** Brand kit: the handle and headline previews show, and the words posts should not contain. */
+  handle: string;
+  headline: string;
+  avoid: string[];
   /** The moment in the source the user has opened, if any. */
   activeSec: number | null;
   onEdit: (update: (c: Campaign) => Campaign) => void;
@@ -58,7 +62,7 @@ export function PanelShell({
   hasContent,
   children,
 }: {
-  id: SectionId;
+  id: FormatId;
   title: string;
   note: string;
   props: Pick<PanelProps, "section" | "running" | "onRegenerate">;
@@ -170,7 +174,7 @@ const nameOf = (displayName: string) => displayName.trim() || "Your Name";
 // --- X thread -------------------------------------------------------------------------
 
 export function ThreadPanel(props: PanelProps & { numbered: boolean; onNumbered: (v: boolean) => void }) {
-  const { campaign, section, voiceSample, numbered, onNumbered, displayName, activeSec, onEdit, onCopied, onNotice, onJump } = props;
+  const { campaign, section, voiceSample, numbered, onNumbered, displayName, handle, avoid, activeSec, onEdit, onCopied, onNotice, onJump } = props;
   const writing = section.status === "writing";
   const total = campaign.thread.length;
   const name = nameOf(displayName);
@@ -237,7 +241,7 @@ export function ThreadPanel(props: PanelProps & { numbered: boolean; onNumbered:
               header={
                 <>
                   <span className="font-semibold">{name}</span>
-                  <span className="text-muted">@{handleFor(name)}</span>
+                  <span className="text-muted">@{handle || handleFor(name)}</span>
                   <span className="font-mono text-xs tabular text-muted">
                     {i + 1}/{total}
                   </span>
@@ -249,6 +253,7 @@ export function ThreadPanel(props: PanelProps & { numbered: boolean; onNumbered:
                   {count}/{X_LIMIT}
                 </span>
               }
+              avoid={avoid}
               below={open && typeof sec === "number" ? <SaidExcerpt campaign={campaign} sec={sec} /> : null}
             />
           );
@@ -261,7 +266,7 @@ export function ThreadPanel(props: PanelProps & { numbered: boolean; onNumbered:
 // --- LinkedIn --------------------------------------------------------------------------
 
 export function LinkedInPanel(props: PanelProps) {
-  const { campaign, section, voiceSample, displayName, onEdit, onCopied, onNotice } = props;
+  const { campaign, section, voiceSample, displayName, headline, avoid, onEdit, onCopied, onNotice } = props;
   const text = campaign.linkedin;
   const opening = text.split("\n").slice(0, 2).join(" ").length;
   const writing = section.status === "writing";
@@ -302,13 +307,14 @@ export function LinkedInPanel(props: PanelProps) {
           writing={writing}
           minRows={10}
           avatarName={name}
+          avoid={avoid}
           textClassName="reading text-[1.02rem]"
           onCopied={onCopied}
           onChange={(linkedin) => onEdit((c) => ({ ...c, linkedin }))}
           header={
             <>
               <span className="font-semibold">{name}</span>
-              <span className="text-muted">Your headline</span>
+              <span className="text-muted">{headline || "Your headline"}</span>
             </>
           }
           meter={
@@ -408,7 +414,7 @@ export function ClipsPanel(props: PanelProps) {
 // --- Hooks -------------------------------------------------------------------------------
 
 export function HooksPanel(props: PanelProps) {
-  const { campaign, section, voiceSample, onEdit, onCopied } = props;
+  const { campaign, section, voiceSample, avoid, onEdit, onCopied } = props;
   const writing = section.status === "writing";
 
   return (
@@ -434,6 +440,7 @@ export function HooksPanel(props: PanelProps) {
             value={h.hook}
             voiceSample={voiceSample}
             writing={writing && i === campaign.hooks.length - 1}
+            avoid={avoid}
             onCopied={onCopied}
             onChange={(hook) => onEdit((c) => ({ ...c, hooks: c.hooks.map((x, j) => (j === i ? { ...x, hook } : x)) }))}
             header={<span className="font-semibold">{h.angle}</span>}
@@ -447,7 +454,7 @@ export function HooksPanel(props: PanelProps) {
 // --- Newsletter ---------------------------------------------------------------------------
 
 export function NewsletterPanel(props: PanelProps) {
-  const { campaign, section, voiceSample, onEdit, onCopied } = props;
+  const { campaign, section, voiceSample, avoid, onEdit, onCopied } = props;
   const writing = section.status === "writing";
   const first = campaign.newsletter.split("\n")[0] ?? "";
   const subject = first.startsWith("Subject:") ? first.replace(/^Subject:\s*/, "") : "";
@@ -468,6 +475,7 @@ export function NewsletterPanel(props: PanelProps) {
           voiceSample={voiceSample}
           writing={writing}
           minRows={8}
+          avoid={avoid}
           textClassName="reading text-[1.02rem]"
           onCopied={onCopied}
           onChange={(newsletter) => onEdit((c) => ({ ...c, newsletter }))}

@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Check, Copy, Download, Keyboard, Link2, Plus, Square, Wand2 } from "lucide-react";
+import { AlertCircle, Check, Copy, Download, Keyboard, Link2, Plus, Square, UserRound, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -11,6 +11,7 @@ import { useAccount } from "@/hooks/useAccount";
 import { useCloudSync } from "@/hooks/useCloudSync";
 import { useGeneration } from "@/hooks/useGeneration";
 import { usePrefetch } from "@/hooks/usePrefetch";
+import { parseAvoidWords } from "@/lib/brand";
 import { copyToClipboard, downloadText } from "@/lib/download";
 import { campaignToMarkdown, slugify } from "@/lib/format";
 import { sampleCampaign } from "@/lib/mock-fixtures";
@@ -27,11 +28,13 @@ import {
 } from "@/lib/storage";
 import { encodeShare, MAX_LINK_CHARS, toShared } from "@/lib/share-link";
 import { extractVideoId } from "@/lib/transcript";
-import type { Campaign, SectionId } from "@/lib/types";
+import type { Campaign, ExtraId, SectionId } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./AccountMenu";
+import { BrandSheet } from "./BrandSheet";
 import { ChannelTabs, CHANNELS, type ChannelId } from "./ChannelTabs";
 import { ClipsPanel, HooksPanel, LinkedInPanel, NewsletterPanel, ThreadPanel, type PanelProps } from "./Channels";
+import { ArticlePanel, CaptionsPanel, YoutubePanel, type ExtraPanelProps } from "./ExtraPanels";
 import { HistorySheet } from "./HistorySheet";
 import { RestyleSheet } from "./RestyleSheet";
 import { ShortcutsSheet } from "./ShortcutsSheet";
@@ -70,6 +73,7 @@ export function Studio({ initialId }: { initialId?: string }) {
   const [historyOpen, setHistoryOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [restyleOpen, setRestyleOpen] = useState(false);
+  const [brandOpen, setBrandOpen] = useState(false);
 
   const account = useAccount();
   const cloud = useCloudSync(Boolean(account?.user));
@@ -149,8 +153,9 @@ export function Studio({ initialId }: { initialId?: string }) {
       audience: prefs.audience,
       voiceSample,
       includeEmojis: prefs.includeEmojis,
+      brand: { avoidWords: prefs.avoidWords, signOff: prefs.signOff },
     });
-  }, [gen, url, pasted, showPaste, prefs.tone, prefs.audience, prefs.includeEmojis, voiceSample]);
+  }, [gen, url, pasted, showPaste, prefs.tone, prefs.audience, prefs.includeEmojis, prefs.avoidWords, prefs.signOff, voiceSample]);
 
   // Arriving from the landing page with a link starts straight away. The `go` flag is removed
   // from the URL once used, so a refresh does not start a second run. (No "already started" ref:
@@ -186,12 +191,22 @@ export function Studio({ initialId }: { initialId?: string }) {
 
   const regenerate = (section: SectionId) => void gen.regenerate(section);
 
+  // Another format from the same video. It needs the source, like restyling does.
+  const addFormat = (id: ExtraId) => {
+    if (!gen.addFormat(id)) {
+      notify("This work was opened from history without its source. Start a new video to add formats.");
+      return;
+    }
+    setChannel(id);
+  };
+
   const restyle = () => {
     const started = gen.restyle({
       tone: prefs.tone,
       audience: prefs.audience,
       voiceSample,
       includeEmojis: prefs.includeEmojis,
+      brand: { avoidWords: prefs.avoidWords, signOff: prefs.signOff },
     });
     if (!started) notify("This work was opened from history without its source. Start a new video to restyle it.");
   };
@@ -259,6 +274,9 @@ export function Studio({ initialId }: { initialId?: string }) {
           voiceSample,
           running,
           displayName: prefs.displayName,
+          handle: prefs.handle,
+          headline: prefs.headline,
+          avoid: parseAvoidWords(prefs.avoidWords),
           activeSec: openSec,
           onEdit: gen.edit,
           onRegenerate: () => regenerate(section),
@@ -275,7 +293,23 @@ export function Studio({ initialId }: { initialId?: string }) {
     const h = panelProps("hooks");
     const n = panelProps("newsletter");
     if (!campaign || !t || !l || !c || !h || !n) return null;
+    const extra = (id: ExtraId): ExtraPanelProps => ({
+      campaign,
+      state: state.extras[id],
+      voiceSample,
+      running,
+      avoid: parseAvoidWords(prefs.avoidWords),
+      onEdit: gen.edit,
+      onRegenerate: () => addFormat(id),
+      onCopied: t.onCopied,
+    });
     switch (channel) {
+      case "article":
+        return <ArticlePanel {...extra("article")} />;
+      case "youtube":
+        return <YoutubePanel {...extra("youtube")} />;
+      case "captions":
+        return <CaptionsPanel {...extra("captions")} />;
       case "week":
         return (
           <WeekPanel
@@ -333,6 +367,9 @@ export function Studio({ initialId }: { initialId?: string }) {
             <Link href="/#pricing" className={cn(buttonVariants({ variant: "quiet", size: "sm" }), "hidden sm:inline-flex")}>
               Pricing
             </Link>
+            <Button variant="quiet" size="sm" onClick={() => setBrandOpen(true)}>
+              <UserRound /> <span className="max-sm:sr-only">Brand kit</span>
+            </Button>
             <Button variant="quiet" size="icon" className="hidden sm:inline-flex" aria-label="Keyboard shortcuts" onClick={() => setShortcutsOpen(true)}>
               <Keyboard />
             </Button>
@@ -343,6 +380,7 @@ export function Studio({ initialId }: { initialId?: string }) {
       </header>
 
       <ShortcutsSheet open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+      <BrandSheet open={brandOpen} onOpenChange={setBrandOpen} />
       <RestyleSheet open={restyleOpen} onOpenChange={setRestyleOpen} onApply={restyle} />
 
       <div className="sr-only" aria-live="polite">
@@ -417,7 +455,15 @@ export function Studio({ initialId }: { initialId?: string }) {
           />
 
           <div className="space-y-4">
-            <ChannelTabs active={channel} onChange={setChannel} sections={state.sections} />
+            <ChannelTabs
+              active={channel}
+              onChange={setChannel}
+              sections={state.sections}
+              extras={state.extras}
+              campaign={campaign}
+              canAdd={canRestyle && !running}
+              onAddFormat={addFormat}
+            />
 
             {state.phase === "error" && state.error && (
               <p role="alert" className="flex items-start gap-2.5 rounded-[var(--radius-surface)] border border-live/40 bg-live/10 p-3.5 text-sm">
@@ -449,7 +495,9 @@ export function Studio({ initialId }: { initialId?: string }) {
                   </>
                 ) : (
                   <>
-                    <span>Finished in {totalSec} seconds. Edits save automatically in this browser.</span>
+                    <span>
+                      Finished in {totalSec} {totalSec === "1" ? "second" : "seconds"}. Edits save automatically in this browser.
+                    </span>
                     {channel !== "week" && (
                       <button
                         type="button"

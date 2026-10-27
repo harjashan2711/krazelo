@@ -41,6 +41,6 @@ These cost money or need a decision, so they wait for you:
 
 - **Hosting.** Vercel Hobby forbids commercial use. Choose Vercel Pro, or ask me to test a Cloudflare build first.
 - **A domain**, about $10 to $15 a year.
-- **Switch Gemini to its paid tier** before customers' transcripts go through it. The privacy page says their text is sent to Google, and Google's free tier may use submissions to improve its products. The paid tier does not.
+- **Switch Gemini to its paid tier** before customers' transcripts go through it, for two reasons. First, the privacy page says their text is sent to Google, and Google's free tier may use submissions to improve its products; the paid tier does not. Second, **the free tier allows only 20 requests a day on the writing model** (the log said `limit: 20 ... per day ... Free Tier`), and one full generation uses five, so the free tier supports about four full runs a day for everyone combined. A free plan with three videos a month per person cannot be served from that. Paid pricing for these Flash models is per million tokens, so a run costs a small fraction of a cent to a few cents; check Google's pricing page for the current figure before you set prices.
 - **A lawyer's read** of `/privacy` and `/terms` once accounts, payments and uploads exist.
 - **Stripe live mode** only after the sandbox flow has worked end to end.

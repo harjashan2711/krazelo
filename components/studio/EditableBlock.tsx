@@ -4,6 +4,7 @@ import { Check, Copy, Redo2, Undo2, Wand2 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/previews/PostPreviews";
 import { Button } from "@/components/ui/button";
+import { findAvoided } from "@/lib/brand";
 import { findBannedPhrases } from "@/lib/verification";
 import { cn } from "@/lib/utils";
 
@@ -66,6 +67,8 @@ interface EditableBlockProps {
   avatarName?: string;
   /** Anything that belongs under the text, such as the line that was said. */
   below?: React.ReactNode;
+  /** Words from the brand kit this text should not contain. */
+  avoid?: string[];
   textClassName?: string;
   minRows?: number;
   onCopied: (label: string) => void;
@@ -83,6 +86,7 @@ export function EditableBlock({
   meter,
   avatarName,
   below,
+  avoid,
   textClassName,
   minRows = 2,
   onCopied,
@@ -96,6 +100,7 @@ export function EditableBlock({
   const [history, setHistory] = useState<{ undo: string[]; redo: string[] }>({ undo: [], redo: [] });
 
   const flags = writing ? [] : findBannedPhrases(value);
+  const avoided = writing ? [] : findAvoided(value, avoid ?? []);
   const hasHistory = history.undo.length > 0 || history.redo.length > 0;
 
   const rewrite = async (instruction: string) => {
@@ -205,13 +210,14 @@ export function EditableBlock({
         </div>
       </div>
 
-      {flags.length > 0 && (
+      {(flags.length > 0 || avoided.length > 0) && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-b-[var(--radius-surface)] border-t bg-warn-soft px-4 py-2.5 text-sm text-warn">
-          <span>Sounds machine-made: {flags.join(", ")}.</span>
+          {flags.length > 0 && <span>Sounds machine-made: {flags.join(", ")}.</span>}
+          {avoided.length > 0 && <span>Uses a word you avoid: {avoided.join(", ")}.</span>}
           <button
             type="button"
             disabled={busy}
-            onClick={() => rewrite(DE_AI)}
+            onClick={() => rewrite(avoided.length > 0 ? `${DE_AI}. Do not use these words or phrases: ${avoided.join(", ")}` : DE_AI)}
             className="font-medium underline underline-offset-4 hover:no-underline disabled:opacity-50"
           >
             {busy ? "Rewriting…" : "Rewrite it"}
