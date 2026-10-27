@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { extractVideoId } from "@/lib/transcript";
 import { ProofDemo } from "./ProofDemo";
 
+const delay = (i: number) => ({ ["--i" as string]: i });
+
 export function Hero() {
   const router = useRouter();
   const [url, setUrl] = useState("");
@@ -28,18 +30,31 @@ export function Hero() {
   };
 
   return (
-    <section className="mx-auto w-full max-w-[1240px] px-4 pb-16 pt-10 sm:px-6 md:pt-14 lg:px-8">
-      <h1 className="display max-w-[26ch] text-[clamp(2.6rem,6.3vw,4.9rem)]">
-        Posts that trace back to the second you said them.
-      </h1>
-      <p className="mt-6 max-w-[58ch] text-lg leading-relaxed text-muted">
-        Paste a YouTube link. ScriptMatrix writes the X thread, LinkedIn post and newsletter in your voice, ties every
-        line to the moment you said it, and checks each quote against the real transcript.
-      </p>
+    <section className="relative isolate overflow-hidden">
+      <div className="aurora" aria-hidden="true" />
+      <div className="grid-fade absolute inset-0 -z-10" aria-hidden="true" />
 
-      <form onSubmit={submit} className="mt-8 max-w-[640px]" noValidate>
-        <div className="flex flex-col gap-2.5 sm:flex-row">
-          <div className="flex-1">
+      <div className="relative z-10 mx-auto w-full max-w-[1180px] px-4 pb-20 pt-14 text-center sm:px-6 md:pt-20 lg:px-8">
+        <p
+          className="rise mx-auto inline-flex items-center gap-2 rounded-full border bg-surface/70 px-3.5 py-1.5 text-sm text-muted backdrop-blur"
+          style={delay(0)}
+        >
+          <span className="size-1.5 rounded-full bg-ok" aria-hidden="true" />
+          Free to start. No card.
+        </p>
+
+        <h1 className="display rise text-fade mx-auto mt-6 max-w-[16ch] text-[clamp(3.25rem,9vw,7rem)]" style={delay(1)}>
+          One video.
+          <span className="text-accent-grad block pb-[0.08em]">A week of posts.</span>
+        </h1>
+
+        <p className="rise mx-auto mt-7 max-w-[56ch] text-lg leading-relaxed text-muted sm:text-xl" style={delay(2)}>
+          Paste a YouTube link. ScriptMatrix writes the X thread, LinkedIn post and newsletter in your voice, ties every
+          line to the second you said it, and checks each quote against the real transcript.
+        </p>
+
+        <form onSubmit={submit} className="rise mx-auto mt-10 max-w-[660px] text-left" style={delay(3)} noValidate>
+          <div className="card flex flex-col gap-2 p-2 focus-within:border-accent focus-within:shadow-[0_0_0_4px_color-mix(in_oklab,var(--accent)_22%,transparent)] sm:flex-row sm:items-center">
             <label htmlFor="hero-url" className="sr-only">
               YouTube link
             </label>
@@ -53,31 +68,33 @@ export function Hero() {
                 setUrl(e.target.value);
                 if (error) setError("");
               }}
-              placeholder="https://www.youtube.com/watch?v=…"
+              placeholder="Paste a YouTube link"
               aria-invalid={Boolean(error)}
               aria-describedby={error ? errorId : undefined}
-              className="h-12 w-full rounded-[var(--radius-control)] border bg-surface px-4 text-base placeholder:text-muted focus:border-accent"
+              className="h-12 w-full min-w-0 rounded-[calc(var(--radius-surface)-6px)] border bg-paper px-4 text-base outline-none placeholder:text-muted sm:w-auto sm:flex-1 sm:border-transparent sm:bg-transparent"
             />
+            <Button type="submit" variant="primary" size="lg">
+              Write my posts
+            </Button>
           </div>
-          <Button type="submit" variant="primary" size="lg">
-            Write my posts
-          </Button>
-        </div>
-        {error && (
-          <p id={errorId} role="alert" className="mt-2 text-sm text-live">
-            {error}
+          {error && (
+            <p id={errorId} role="alert" className="mt-2.5 px-2 text-sm text-live">
+              {error}
+            </p>
+          )}
+          <p className="mt-3.5 px-2 text-center text-sm text-muted">
+            Public YouTube videos work best.{" "}
+            <Link href="/studio?mode=paste" className="font-medium text-accent underline underline-offset-4">
+              Paste a transcript instead
+            </Link>
           </p>
-        )}
-        <p className="mt-3 text-sm text-muted">
-          Free to start, no card. Public YouTube videos work best.{" "}
-          <Link href="/studio?mode=paste" className="font-medium text-accent underline underline-offset-4">
-            Paste a transcript instead
-          </Link>
-        </p>
-      </form>
+        </form>
 
-      <div className="mt-10">
-        <ProofDemo />
+        <div className="rise mt-14 text-left sm:mt-16" style={delay(5)}>
+          <div className="card p-3 shadow-[var(--shadow-pop)] sm:p-5">
+            <ProofDemo />
+          </div>
+        </div>
       </div>
     </section>
   );

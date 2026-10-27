@@ -23,7 +23,7 @@ export function RecentList({
 }) {
   if (items.length === 0) {
     return (
-      <p className="rounded-[var(--radius-surface)] border border-dashed p-5 text-center text-sm text-muted">
+      <p className="rounded-[var(--radius-surface)] border border-dashed p-6 text-center text-sm text-muted">
         Finished posts are saved here, in this browser.
       </p>
     );
@@ -38,7 +38,7 @@ export function RecentList({
               type="button"
               onClick={() => onOpen(c)}
               className={cn(
-                "w-full rounded-[var(--radius-control)] border bg-surface p-3 pr-10 text-left hover:border-accent",
+                "card card-interactive w-full p-3.5 pr-11 text-left",
                 c.id === activeId && "border-accent"
               )}
             >
@@ -48,7 +48,7 @@ export function RecentList({
             <Button
               variant="danger"
               size="icon-sm"
-              className="absolute right-1.5 top-1.5 opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
+              className="absolute right-1.5 top-1.5 [@media(hover:hover)]:opacity-0 focus-visible:opacity-100 group-hover:opacity-100"
               aria-label={`Delete ${c.videoTitle || "this item"}`}
               onClick={() => onDelete(c.id)}
             >

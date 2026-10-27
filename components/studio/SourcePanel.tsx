@@ -16,12 +16,17 @@ interface SourcePanelProps {
   onShowPaste: (value: boolean) => void;
   prefetch: Prefetch;
   running: boolean;
+  /** Plain-language name of what the run is doing right now. */
+  stage: string;
   onSubmit: () => void;
   onCancel: () => void;
   error: string | null;
   errorAction?: "login" | "upgrade" | null;
+  /** Style choices shown inside the card, under the input. */
+  footer?: React.ReactNode;
 }
 
+/** The one input that starts everything: a link or a transcript, and the button that writes. */
 export function SourcePanel({
   url,
   onUrl,
@@ -31,10 +36,12 @@ export function SourcePanel({
   onShowPaste,
   prefetch,
   running,
+  stage,
   onSubmit,
   onCancel,
   error,
   errorAction,
+  footer,
 }: SourcePanelProps) {
   const urlId = useId();
   const pasteId = useId();
@@ -49,14 +56,14 @@ export function SourcePanel({
 
   return (
     <form
-      className="space-y-3"
+      className="card p-2.5 sm:p-3"
       onSubmit={(e) => {
         e.preventDefault();
         if (canSubmit && !running) onSubmit();
       }}
     >
-      <div>
-        <label htmlFor={urlId} className="mb-1.5 block text-sm font-semibold">
+      <div className="flex flex-col gap-2 sm:flex-row">
+        <label htmlFor={urlId} className="sr-only">
           YouTube link
         </label>
         <input
@@ -67,71 +74,82 @@ export function SourcePanel({
           value={url}
           onChange={(e) => onUrl(e.target.value)}
           onKeyDown={submitOnShortcut}
-          placeholder="https://www.youtube.com/watch?v=…"
-          className="h-11 w-full rounded-[var(--radius-control)] border bg-surface px-3 text-[0.95rem] placeholder:text-muted focus:border-accent"
+          placeholder="Paste a YouTube link"
+          className="h-14 w-full min-w-0 rounded-[calc(var(--radius-surface)-4px)] border bg-paper px-4 text-base outline-none sm:w-auto sm:flex-1 placeholder:text-muted focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--accent)_22%,transparent)]"
         />
-        <PrefetchLine prefetch={prefetch} />
+        {running ? (
+          <Button type="button" variant="outline" size="lg" className="h-14 sm:min-w-40" onClick={onCancel}>
+            <Square className="size-3.5 fill-current" /> Stop
+          </Button>
+        ) : (
+          <Button type="submit" variant="primary" size="lg" className="h-14 sm:min-w-40" disabled={!canSubmit}>
+            Write my posts
+          </Button>
+        )}
       </div>
 
-      {showPaste ? (
-        <div>
-          <label htmlFor={pasteId} className="mb-1.5 block text-sm font-semibold">
-            Transcript
-          </label>
-          <textarea
-            id={pasteId}
-            value={pasted}
-            onChange={(e) => onPasted(e.target.value)}
-            onKeyDown={submitOnShortcut}
-            rows={7}
-            placeholder="Paste the transcript. Lines that start with [02:15] keep their timestamps."
-            className="w-full rounded-[var(--radius-control)] border bg-surface p-3 text-sm leading-relaxed placeholder:text-muted focus:border-accent"
-          />
-          <button type="button" onClick={() => onShowPaste(false)} className="mt-1 text-sm text-muted underline underline-offset-4 hover:text-ink">
-            Hide the transcript box
+      <div className="px-1.5">
+        <PrefetchLine prefetch={prefetch} />
+
+        {showPaste ? (
+          <div className="mt-3">
+            <label htmlFor={pasteId} className="mb-1.5 block text-sm font-medium">
+              Transcript
+            </label>
+            <textarea
+              id={pasteId}
+              value={pasted}
+              onChange={(e) => onPasted(e.target.value)}
+              onKeyDown={submitOnShortcut}
+              rows={7}
+              placeholder="Paste the transcript. Lines that start with [02:15] keep their timestamps."
+              className="w-full rounded-[calc(var(--radius-surface)-4px)] border bg-paper p-3.5 text-sm leading-relaxed outline-none placeholder:text-muted focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--accent)_22%,transparent)]"
+            />
+            <button type="button" onClick={() => onShowPaste(false)} className="mt-1.5 text-sm text-muted underline underline-offset-4 hover:text-ink">
+              Hide the transcript box
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            onClick={() => onShowPaste(true)}
+            className="mt-3 flex items-center gap-1.5 text-sm font-medium text-accent underline-offset-4 hover:underline"
+          >
+            <FileText className="size-4" aria-hidden="true" /> Paste a transcript instead
           </button>
-        </div>
-      ) : (
-        <button
-          type="button"
-          onClick={() => onShowPaste(true)}
-          className="flex items-center gap-1.5 text-sm font-medium text-accent underline-offset-4 hover:underline"
-        >
-          <FileText className="size-4" aria-hidden="true" /> Paste a transcript instead
-        </button>
-      )}
+        )}
 
-      {error && (
-        <p role="alert" className="flex items-start gap-2 rounded-[var(--radius-control)] border border-live/40 bg-live/10 p-3 text-sm">
-          <AlertCircle className="mt-0.5 size-4 shrink-0 text-live" aria-hidden="true" />
-          <span>
-            {error}{" "}
-            {errorAction === "login" && (
-              <Link href="/login?next=/studio" className="font-medium text-accent underline underline-offset-4">
-                Sign in
-              </Link>
-            )}
-            {errorAction === "upgrade" && (
-              <Link href="/#pricing" className="font-medium text-accent underline underline-offset-4">
-                See plans
-              </Link>
-            )}
-          </span>
-        </p>
-      )}
+        {error && (
+          <p role="alert" className="mt-3 flex items-start gap-2.5 rounded-[var(--radius-control)] border border-live/40 bg-live/10 p-3 text-sm">
+            <AlertCircle className="mt-0.5 size-4 shrink-0 text-live" aria-hidden="true" />
+            <span>
+              {error}{" "}
+              {errorAction === "login" && (
+                <Link href="/login?next=/studio" className="font-medium text-accent underline underline-offset-4">
+                  Sign in
+                </Link>
+              )}
+              {errorAction === "upgrade" && (
+                <Link href="/#pricing" className="font-medium text-accent underline underline-offset-4">
+                  See plans
+                </Link>
+              )}
+            </span>
+          </p>
+        )}
 
-      {running ? (
-        <Button type="button" variant="outline" size="lg" className="w-full" onClick={onCancel}>
-          <Square className="size-3.5 fill-current" /> Stop
-        </Button>
-      ) : (
-        <Button type="submit" variant="primary" size="lg" className="w-full" disabled={!canSubmit}>
-          Write my posts
-        </Button>
-      )}
-      <p className="text-center text-xs text-muted">
-        {canSubmit ? "Ctrl or Cmd + Enter also starts it." : "Paste a link or a transcript to start."}
-      </p>
+        {running && (
+          <p className="mt-3 flex items-center gap-2 text-sm text-muted" role="status">
+            <span className="pulse-live size-2 rounded-full bg-accent" aria-hidden="true" />
+            {stage || "Starting"}…
+          </p>
+        )}
+
+        {footer && <div className="mt-3 border-t pb-1 pt-3">{footer}</div>}
+        {!footer && (
+          <p className="pb-1 pt-2 text-xs text-muted">{canSubmit ? "Ctrl or Cmd + Enter also starts it." : ""}</p>
+        )}
+      </div>
     </form>
   );
 }
@@ -139,7 +157,7 @@ export function SourcePanel({
 function PrefetchLine({ prefetch }: { prefetch: Prefetch }) {
   if (prefetch.status === "idle") return null;
   return (
-    <p className="mt-1.5 flex items-center gap-1.5 text-sm text-muted" aria-live="polite">
+    <p className="mt-2.5 flex items-center gap-1.5 text-sm text-muted" aria-live="polite">
       {prefetch.status === "loading" && (
         <>
           <Loader2 className="size-3.5 animate-spin" aria-hidden="true" /> Checking the video…
@@ -152,7 +170,7 @@ function PrefetchLine({ prefetch }: { prefetch: Prefetch }) {
         </span>
       )}
       {prefetch.status === "unavailable" && (
-        <span>No captions found yet. Generating will transcribe the audio, which takes longer.</span>
+        <span>Can&apos;t preview this video yet. You can still try it, or paste the transcript.</span>
       )}
     </p>
   );

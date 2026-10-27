@@ -29,21 +29,26 @@ interface SourceInfoProps {
   activeSec: number | null;
   onActiveSec: (sec: number) => void;
   onPinSelect: (pin: StripPin) => void;
+  /** Sits at the top right of the card, for the button that starts a new video. */
+  action?: React.ReactNode;
 }
 
-export function SourceInfo({ campaign, live, activeSec, onActiveSec, onPinSelect }: SourceInfoProps) {
+export function SourceInfo({ campaign, live, activeSec, onActiveSec, onPinSelect, action }: SourceInfoProps) {
   const excerpt =
     activeSec !== null && campaign.transcript ? nearestSegment(activeSec, campaign.transcript) : null;
   const isVideo = /^[A-Za-z0-9_-]{11}$/.test(campaign.videoId);
 
   return (
-    <section aria-label="Source" className="space-y-3 rounded-[var(--radius-surface)] border bg-surface p-4">
-      <div>
-        <h2 className="line-clamp-2 font-semibold leading-snug">{campaign.videoTitle || "Reading the source…"}</h2>
-        <p className="mt-0.5 text-sm text-muted">
-          {campaign.videoAuthor}
-          {campaign.origin && ` · ${ORIGIN_LABEL[campaign.origin]}`}
-        </p>
+    <section aria-label="Source" className="card space-y-4 p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h2 className="heading line-clamp-2 text-xl sm:text-2xl">{campaign.videoTitle || "Reading the source…"}</h2>
+          <p className="mt-1 text-sm text-muted">
+            {campaign.videoAuthor}
+            {campaign.origin && `${campaign.videoAuthor ? " · " : ""}${ORIGIN_LABEL[campaign.origin]}`}
+          </p>
+        </div>
+        {action}
       </div>
 
       {campaign.usedShowNotesOnly && (
@@ -67,14 +72,14 @@ export function SourceInfo({ campaign, live, activeSec, onActiveSec, onPinSelect
           onPinSelect={onPinSelect}
           live={live}
           label="Source timeline. Drag to read what was said at any moment."
-          heightClass="h-20"
+          heightClass="h-16 sm:h-20"
         />
       ) : (
         <SourceStrip live={live} label="Source timeline, not available for this source" heightClass="h-14" />
       )}
 
       {excerpt && (
-        <div className="settle rounded-[var(--radius-control)] bg-sage/50 p-3">
+        <div className="settle rounded-[var(--radius-control)] border bg-paper p-3">
           <p className="flex items-center justify-between gap-2 text-sm text-muted">
             <span>
               You said, at <span className="font-mono tabular text-ink">{formatTimecode(excerpt.sec)}</span>

@@ -7,17 +7,18 @@ export const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // Disabled reads as plainly inactive (grey) instead of a washed-out version of the blue.
-        primary: "bg-accent text-on-accent hover:brightness-110 disabled:bg-sage disabled:text-muted disabled:opacity-100",
+        // Disabled reads as plainly inactive (grey) instead of a washed-out version of the accent.
+        primary:
+          "btn-glow bg-accent text-on-accent hover:brightness-105 disabled:bg-sage disabled:bg-none disabled:text-muted disabled:opacity-100 disabled:shadow-none",
         ink: "bg-ink text-paper hover:opacity-90",
-        outline: "border-line bg-surface text-ink hover:bg-sage",
+        outline: "border-line bg-surface text-ink hover:border-[color-mix(in_oklab,var(--ink)_28%,var(--line))] hover:bg-sage",
         ghost: "text-ink hover:bg-sage",
         quiet: "text-muted hover:bg-sage hover:text-ink",
         danger: "text-live hover:bg-live/10",
       },
       size: {
-        sm: "h-8 px-2.5 text-[0.8125rem]",
-        md: "h-9 px-3.5 text-sm",
+        sm: "h-8 px-3 text-[0.8125rem]",
+        md: "h-9 px-4 text-sm",
         lg: "h-12 px-6 text-base",
         icon: "size-9",
         "icon-sm": "size-8",

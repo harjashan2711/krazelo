@@ -2,6 +2,7 @@
 
 import { Check, Copy, Redo2, Undo2, Wand2 } from "lucide-react";
 import { useLayoutEffect, useRef, useState } from "react";
+import { Avatar } from "@/components/previews/PostPreviews";
 import { Button } from "@/components/ui/button";
 import { findBannedPhrases } from "@/lib/verification";
 import { cn } from "@/lib/utils";
@@ -61,12 +62,16 @@ interface EditableBlockProps {
   writing?: boolean;
   header?: React.ReactNode;
   meter?: React.ReactNode;
+  /** Shows a profile picture beside the post, the way the platform would. */
+  avatarName?: string;
+  /** Anything that belongs under the text, such as the line that was said. */
+  below?: React.ReactNode;
   textClassName?: string;
   minRows?: number;
   onCopied: (label: string) => void;
 }
 
-/** A piece of text the user can edit, rewrite with AI, undo, and copy. */
+/** One post the user can edit in place, rewrite with AI, undo, and copy. */
 export function EditableBlock({
   label,
   value,
@@ -76,6 +81,8 @@ export function EditableBlock({
   writing = false,
   header,
   meter,
+  avatarName,
+  below,
   textClassName,
   minRows = 2,
   onCopied,
@@ -89,6 +96,7 @@ export function EditableBlock({
   const [history, setHistory] = useState<{ undo: string[]; redo: string[] }>({ undo: [], redo: [] });
 
   const flags = writing ? [] : findBannedPhrases(value);
+  const hasHistory = history.undo.length > 0 || history.redo.length > 0;
 
   const rewrite = async (instruction: string) => {
     if (!instruction.trim() || !value.trim()) return;
@@ -139,61 +147,66 @@ export function EditableBlock({
   };
 
   return (
-    <div className="rounded-[var(--radius-surface)] border bg-surface">
-      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pt-3">
-        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap text-sm">{header}</div>
-        <div className="-mr-1.5 ml-auto flex items-center gap-0.5">
-          <Button
-            variant="quiet"
-            size="icon-sm"
-            aria-label={`Undo rewrite of ${label}`}
-            disabled={history.undo.length === 0 || busy}
-            onClick={stepBack}
-          >
-            <Undo2 />
-          </Button>
-          <Button
-            variant="quiet"
-            size="icon-sm"
-            aria-label={`Redo rewrite of ${label}`}
-            disabled={history.redo.length === 0 || busy}
-            onClick={stepForward}
-          >
-            <Redo2 />
-          </Button>
-          <Button
-            variant="quiet"
-            size="sm"
-            aria-expanded={refineOpen}
-            disabled={writing || !value.trim()}
-            onClick={() => setRefineOpen((v) => !v)}
-          >
-            <Wand2 /> <span className="max-sm:sr-only">Refine</span>
-          </Button>
-          <Button variant="quiet" size="sm" disabled={!value.trim()} onClick={copy}>
-            {copied ? <Check className="text-ok" /> : <Copy />} <span className="max-sm:sr-only">{copied ? "Copied" : "Copy"}</span>
-          </Button>
+    <div className="card group focus-within:border-[color-mix(in_oklab,var(--accent)_50%,var(--line))]">
+      <div className="flex gap-3 p-4">
+        {avatarName !== undefined && (
+          <span className="max-sm:hidden">
+            <Avatar name={avatarName} />
+          </span>
+        )}
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">{header}</div>
+            <div className="-mr-1.5 ml-auto flex items-center gap-0.5">
+              {hasHistory && (
+                <>
+                  <Button variant="quiet" size="icon-sm" aria-label={`Undo rewrite of ${label}`} disabled={history.undo.length === 0 || busy} onClick={stepBack}>
+                    <Undo2 />
+                  </Button>
+                  <Button variant="quiet" size="icon-sm" aria-label={`Redo rewrite of ${label}`} disabled={history.redo.length === 0 || busy} onClick={stepForward}>
+                    <Redo2 />
+                  </Button>
+                </>
+              )}
+              {/* Refine appears on hover or focus where there is a pointer; touch screens always show it. */}
+              <Button
+                variant="quiet"
+                size="sm"
+                aria-expanded={refineOpen}
+                disabled={writing || !value.trim()}
+                onClick={() => setRefineOpen((v) => !v)}
+                className={cn(
+                  "[@media(hover:hover)]:opacity-0 group-focus-within:opacity-100 group-hover:opacity-100",
+                  refineOpen && "opacity-100 text-ink"
+                )}
+              >
+                <Wand2 /> <span className="max-sm:sr-only">Refine</span>
+              </Button>
+              <Button variant="quiet" size="sm" disabled={!value.trim()} onClick={copy}>
+                {copied ? <Check className="text-ok" /> : <Copy />} <span className="max-sm:sr-only">{copied ? "Copied" : "Copy"}</span>
+              </Button>
+            </div>
+          </div>
+
+          <AutoTextarea
+            label={label}
+            value={value}
+            onChange={onChange}
+            readOnly={writing}
+            minRows={minRows}
+            className={cn(
+              "mt-1.5 block w-full resize-none rounded-[var(--radius-control)] bg-transparent text-[0.97rem] leading-relaxed outline-offset-4",
+              writing && "writing",
+              textClassName
+            )}
+          />
+          {meter && <div className="mt-1 flex justify-end">{meter}</div>}
+          {below}
         </div>
       </div>
 
-      <div className="px-4 pb-3 pt-1">
-        <AutoTextarea
-          label={label}
-          value={value}
-          onChange={onChange}
-          readOnly={writing}
-          minRows={minRows}
-          className={cn(
-            "block w-full resize-none rounded-[var(--radius-control)] bg-transparent py-1.5 leading-relaxed outline-offset-4",
-            writing && "writing",
-            textClassName
-          )}
-        />
-        {meter && <div className="mt-1 flex justify-end">{meter}</div>}
-      </div>
-
       {flags.length > 0 && (
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t bg-warn-soft px-4 py-2 text-sm text-warn">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-b-[var(--radius-surface)] border-t bg-warn-soft px-4 py-2.5 text-sm text-warn">
           <span>Sounds machine-made: {flags.join(", ")}.</span>
           <button
             type="button"
@@ -207,10 +220,10 @@ export function EditableBlock({
       )}
 
       {refineOpen && (
-        <div className="space-y-2 border-t px-4 py-3">
+        <div className="settle space-y-2.5 border-t px-4 py-3.5">
           <div className="flex flex-wrap gap-1.5">
             {REFINE_CHIPS.map((chip) => (
-              <Button key={chip} variant="outline" size="sm" disabled={busy} onClick={() => rewrite(`Make it ${chip.toLowerCase()}`)}>
+              <Button key={chip} variant="outline" size="sm" className="rounded-full" disabled={busy} onClick={() => rewrite(`Make it ${chip.toLowerCase()}`)}>
                 {chip}
               </Button>
             ))}
@@ -230,7 +243,7 @@ export function EditableBlock({
               aria-label={`Custom rewrite instruction for ${label}`}
               className="h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border bg-paper px-3 text-sm placeholder:text-muted focus:border-accent"
             />
-            <Button type="submit" variant="ink" disabled={busy || !custom.trim()}>
+            <Button type="submit" variant="primary" disabled={busy || !custom.trim()}>
               {busy ? "Rewriting…" : "Rewrite"}
             </Button>
           </form>

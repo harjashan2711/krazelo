@@ -18,25 +18,20 @@ const QUESTIONS: Array<{ q: string; a: string }> = [
     a: "Transcripts and any voice sample you add are sent to Google's Gemini API to write the posts. Your saved history stays in your own browser on this device. There are no accounts yet, so nothing is stored on our servers.",
   },
   {
-    q: "Why does it sometimes take longer?",
-    a: "The AI models behind it run on shared capacity that is sometimes busy. When one is slow, a second model starts automatically and the faster one wins. You will see the stage it is on instead of a blank spinner.",
-  },
-  {
     q: "Can I upload audio or video files?",
     a: "Not yet. Uploads are planned for the Creator and Pro plans. Today you can paste a YouTube link or a transcript.",
-  },
-  {
-    q: "Who owns the posts?",
-    a: "You do. They are yours to edit and publish. ScriptMatrix only asks that you check names, numbers and quotes before posting, which is why they are checked and flagged for you.",
   },
 ];
 
 export function Faq() {
   return (
-    <section id="faq" className="mx-auto w-full max-w-[1240px] px-4 py-20 sm:px-6 lg:px-8">
+    <section id="faq" className="mx-auto w-full max-w-[1180px] px-4 py-20 sm:px-6 lg:px-8">
       <div className="grid gap-10 md:grid-cols-12 md:gap-12">
-        <h2 className="display text-[clamp(2rem,4.6vw,3.5rem)] md:col-span-5">Questions, answered plainly.</h2>
-        <div className="divide-y border-y md:col-span-7">
+        <div className="md:col-span-5">
+          <p className="text-sm font-medium text-accent">FAQ</p>
+          <h2 className="display mt-3 text-[clamp(2.25rem,5vw,4rem)]">Questions, answered plainly.</h2>
+        </div>
+        <div className="card divide-y px-6 md:col-span-7">
           {QUESTIONS.map((item) => (
             <details key={item.q} className="group py-1">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-[var(--radius-control)] py-4 text-lg font-medium [&::-webkit-details-marker]:hidden">

@@ -24,7 +24,7 @@ export function Logo({ className, href = "/" }: { className?: string; href?: str
       <LogoMark />
       <span
         className="text-[1.15rem] font-bold tracking-tight"
-        style={{ fontVariationSettings: "'opsz' 24, 'wdth' 100" }}
+        style={{ fontFamily: "var(--font-display)", fontVariationSettings: "'opsz' 24, 'wdth' 100" }}
       >
         ScriptMatrix
       </span>

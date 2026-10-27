@@ -77,9 +77,9 @@ export function ProofDemo() {
         heightClass="h-28 sm:h-32"
       />
 
-      <div className="mt-5 grid gap-3 md:grid-cols-[1fr_auto_1fr] md:gap-0">
-        <section aria-live="polite" className="rounded-[var(--radius-surface)] bg-surface p-5 md:rounded-r-none">
-          <h3 className="text-sm font-semibold text-muted">
+      <div className="mt-5 grid gap-3 md:grid-cols-[1fr_auto_1fr] md:gap-0 md:items-stretch">
+        <section aria-live="polite" className="rounded-[var(--radius-surface)] border bg-paper p-5">
+          <h3 className="text-sm font-medium text-muted">
             You said, at <span className="font-mono tabular text-ink">{formatTimecode(spoken.sec)}</span>
           </h3>
           <blockquote key={`q-${activeIndex}`} className="reading settle mt-2 text-[1.0625rem]">
@@ -87,15 +87,15 @@ export function ProofDemo() {
           </blockquote>
         </section>
 
-        <div aria-hidden="true" className="relative hidden w-14 items-center justify-center md:flex">
+        <div aria-hidden="true" className="relative hidden w-16 items-center justify-center md:flex">
           <span className="absolute inset-x-0 top-1/2 h-px bg-accent" />
           <span className="relative z-10 rounded-full bg-accent px-2 py-0.5 font-mono text-xs tabular text-on-accent">
             {formatTimecode(post.sourceSec)}
           </span>
         </div>
 
-        <section aria-live="polite" className="rounded-[var(--radius-surface)] bg-sage/60 p-5 md:rounded-l-none">
-          <h3 className="text-sm font-semibold text-muted">
+        <section aria-live="polite" className="rounded-[var(--radius-surface)] border border-accent/25 bg-accent-soft p-5">
+          <h3 className="text-sm font-medium text-muted">
             It became post <span className="tabular text-ink">{activeIndex + 1}</span> of {SAMPLE_THREAD.length} in the X thread
           </h3>
           <p key={`p-${activeIndex}`} className="settle mt-2 text-[1.0625rem] leading-relaxed">
@@ -104,8 +104,8 @@ export function ProofDemo() {
         </section>
       </div>
 
-      <p className="mt-3 text-sm text-muted">
-        Sample talk written for this page. Blue diamonds mark thread posts and white diamonds mark clip moments. Drag
+      <p className="mt-4 text-sm text-muted">
+        Sample talk written for this page. Colored diamonds mark thread posts and white diamonds mark clip moments. Drag
         the playhead, press a diamond, or use the arrow keys.
       </p>
     </div>

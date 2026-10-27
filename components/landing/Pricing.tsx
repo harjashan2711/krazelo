@@ -7,24 +7,31 @@ import { PlanCta } from "./PlanCta";
 
 export function Pricing({ heading = true }: { heading?: boolean }) {
   return (
-    <section id="pricing" className="mx-auto w-full max-w-[1240px] px-4 py-20 sm:px-6 lg:px-8">
+    <section id="pricing" className="mx-auto w-full max-w-[1180px] px-4 py-20 sm:px-6 lg:px-8">
       {heading && (
         <>
-          <h2 className="display max-w-[18ch] text-[clamp(2rem,4.6vw,3.5rem)]">Start free. Pay when it earns its place.</h2>
-          <p className="mt-5 max-w-[56ch] text-base leading-relaxed text-muted">
+          <p className="text-sm font-medium text-accent">Pricing</p>
+          <h2 className="display mt-3 max-w-[18ch] text-[clamp(2.25rem,5vw,4rem)]">Start free. Pay when it earns its place.</h2>
+          <p className="mt-5 max-w-[56ch] text-lg leading-relaxed text-muted">
             Paid plans are not open yet. The prices below are launch estimates and may change before they open. The free
             plan works today.
           </p>
         </>
       )}
 
-      <div className={cn("grid overflow-hidden rounded-[var(--radius-surface)] border bg-surface md:grid-cols-3", heading && "mt-10")}>
-        {PLANS.map((plan, i) => (
-          <div key={plan.id} className={cn("flex flex-col p-6 sm:p-8", i > 0 && "border-t md:border-l md:border-t-0")}>
-            <h3 className="text-xl font-semibold">{plan.name}</h3>
+      <div className={cn("grid gap-4 md:grid-cols-3", heading && "mt-12")}>
+        {PLANS.map((plan) => (
+          <div
+            key={plan.id}
+            className={cn(
+              "card flex flex-col p-6 sm:p-8",
+              plan.id === "creator" && "border-accent/50 shadow-[0_0_0_1px_color-mix(in_oklab,var(--accent)_30%,transparent),0_30px_70px_-30px_color-mix(in_oklab,var(--accent)_55%,transparent)]"
+            )}
+          >
+            <h3 className="heading text-2xl">{plan.name}</h3>
             <p className="mt-1 text-sm text-muted">{plan.summary}</p>
             <p className="mt-6 flex items-baseline gap-1">
-              <span className="display text-5xl tabular">${plan.price}</span>
+              <span className="display text-6xl tabular">${plan.price}</span>
               <span className="text-sm text-muted">/ month</span>
             </p>
 

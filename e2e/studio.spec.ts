@@ -51,7 +51,7 @@ async function mockGenerate(page: Page) {
 test.describe("landing page", () => {
   test("shows the promise and a working proof strip", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("heading", { level: 1 })).toContainText("trace back to the second");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("One video");
 
     const strip = page.getByRole("slider", { name: /Sample talk/ });
     await expect(strip).toBeVisible();
@@ -174,9 +174,46 @@ test.describe("studio", () => {
     await expect(page.getByText(/Finished in/)).toBeVisible();
 
     await page.reload();
-    await page.getByRole("tab", { name: /Recent/ }).click();
-    await expect(page.getByRole("button", { name: /^A test talk/ })).toBeVisible();
+    await page.getByRole("button", { name: /History/ }).click();
+    await page.getByRole("button", { name: /^A test talk/ }).click();
+    await expect(page.getByRole("textbox", { name: "Post 1" })).toHaveValue(SAMPLE_THREAD[0].text);
   });
+
+  test("starts on one clear input, with style as three small choices", async ({ page }) => {
+    await page.goto("/studio");
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("What are we writing from?");
+    await expect(page.getByRole("button", { name: "Write my posts" })).toBeDisabled();
+
+    await page.getByRole("button", { name: /^Tone:/ }).click();
+    await page.getByRole("menuitemradio", { name: /Punchy/ }).click();
+    await expect(page.getByRole("button", { name: "Tone: Punchy" })).toBeVisible();
+  });
+
+  test("a link that is not YouTube is explained in the main area", async ({ page }) => {
+    await page.goto("/studio");
+    await page.getByLabel("YouTube link").fill("https://example.com/video");
+    await page.getByRole("button", { name: "Write my posts" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "doesn't look like a YouTube link" })).toBeVisible();
+  });
+
+  test("a cited moment opens under its post, and New video starts over", async ({ page }) => {
+    await page.goto("/studio");
+    await page.getByRole("button", { name: "Load the sample output" }).click();
+
+    const chip = page.getByRole("button", { name: "Said at 1:58" }).first();
+    await chip.click();
+    await expect(page.getByText(/You said, at/).first()).toBeVisible();
+    await chip.click();
+    await expect(page.getByText(/You said, at/)).toHaveCount(0);
+
+    await page.getByRole("button", { name: "New video" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("What are we writing from?");
+  });
+});
+
+test("dark is the default theme", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
 });
 
 test("the theme choice survives a reload", async ({ page }) => {

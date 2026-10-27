@@ -13,8 +13,8 @@ const NAV = [
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-40 border-b bg-paper">
-      <div className="mx-auto flex h-16 w-full max-w-[1240px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
+    <header className="glass sticky top-0 z-40 border-b">
+      <div className="mx-auto flex h-16 w-full max-w-[1180px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
         <Logo />
         <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
           {NAV.map((item) => (
@@ -29,7 +29,7 @@ export function SiteHeader() {
         </nav>
         <div className="flex items-center gap-2">
           <ThemeToggle />
-          <Link href="/studio" className={cn(buttonVariants({ variant: "ink", size: "md" }))}>
+          <Link href="/studio" className={cn(buttonVariants({ variant: "ink", size: "md" }), "rounded-full")}>
             Open studio
           </Link>
         </div>
@@ -41,7 +41,7 @@ export function SiteHeader() {
 export function SiteFooter() {
   return (
     <footer className="border-t">
-      <div className="mx-auto flex w-full max-w-[1240px] flex-col gap-8 px-4 py-12 sm:px-6 md:flex-row md:items-start md:justify-between lg:px-8">
+      <div className="mx-auto flex w-full max-w-[1180px] flex-col gap-8 px-4 py-12 sm:px-6 md:flex-row md:items-start md:justify-between lg:px-8">
         <div className="max-w-xs">
           <Logo />
           <p className="mt-3 text-sm text-muted">
@@ -67,7 +67,7 @@ export function SiteFooter() {
         </nav>
       </div>
       <div className="border-t">
-        <p className="mx-auto w-full max-w-[1240px] px-4 py-4 text-xs text-muted sm:px-6 lg:px-8">
+        <p className="mx-auto w-full max-w-[1180px] px-4 py-4 text-xs text-muted sm:px-6 lg:px-8">
           ScriptMatrix is not affiliated with YouTube, X or LinkedIn.
         </p>
       </div>

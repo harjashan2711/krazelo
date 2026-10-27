@@ -7,7 +7,7 @@ export default function NotFound() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-[1240px] px-4 py-24 sm:px-6 lg:px-8">
+      <main className="mx-auto w-full max-w-[1180px] px-4 py-24 sm:px-6 lg:px-8">
         <h1 className="display max-w-[14ch] text-[clamp(2.5rem,6vw,4.5rem)]">That page isn&apos;t in the transcript.</h1>
         <p className="mt-5 max-w-[48ch] text-lg text-muted">The link may be old, or the address mistyped.</p>
         <div className="mt-8 flex gap-3">

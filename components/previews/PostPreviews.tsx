@@ -4,7 +4,10 @@ import { useState } from "react";
 import { countXCharacters, formatTimecode, LINKEDIN_FOLD, X_LIMIT } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-function Avatar({ name }: { name: string }) {
+/** An @handle made from a display name: lowercase letters and digits only. */
+export const handleFor = (name: string) => name.toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 15) || "yourhandle";
+
+export function Avatar({ name }: { name: string }) {
   const initials = name
     .split(/\s+/)
     .map((w) => w[0])
@@ -14,7 +17,7 @@ function Avatar({ name }: { name: string }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-studio text-xs font-semibold text-on-studio"
+      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#5361f0] to-[#8a4fe0] text-xs font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]"
     >
       {initials || "SM"}
     </span>
@@ -51,7 +54,7 @@ export function XPostPreview({
 
   return (
     <article
-      className={cn("flex gap-3 rounded-[var(--radius-surface)] border bg-surface p-4", className)}
+      className={cn("card flex gap-3 p-4", className)}
       aria-label={`Post ${index + 1} of ${total}`}
     >
       <Avatar name={name} />
@@ -104,7 +107,7 @@ export function LinkedInPreview({ text, name, headline, className }: LinkedInPro
 
   return (
     <article
-      className={cn("rounded-[var(--radius-surface)] border bg-surface p-4", className)}
+      className={cn("card p-4", className)}
       aria-label="LinkedIn post preview"
     >
       <div className="flex items-center gap-3">
@@ -145,7 +148,7 @@ export function NewsletterPreview({ text, className }: { text: string; className
 
   return (
     <article
-      className={cn("overflow-hidden rounded-[var(--radius-surface)] border bg-surface", className)}
+      className={cn("card overflow-hidden", className)}
       aria-label="Newsletter preview"
     >
       <div className="border-b bg-sage/50 px-4 py-2.5 text-xs text-muted">

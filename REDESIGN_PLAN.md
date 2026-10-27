@@ -1,5 +1,9 @@
 # ScriptMatrix redesign plan
 
+## Status (2026-10-27): phases 0 to 5 done, dark-first
+
+Built as planned, with these differences from the plan: the studio kept Refine as a hover-revealed button rather than a "..." menu; the landing page is 5,646 px tall, not the 3,000 px aimed for (the original was 5,724 px), because the sections are visual rather than text, so it is shorter to read but not to scroll; fonts are Geist plus Bricolage Grotesque. Checks run: typecheck, lint, 36 unit tests, 15 browser tests and a production build all pass. Not yet done: a pass with the `impeccable` and `taste-skill` reviewers, and testing real sign-in and billing (still unverified, as before).
+
 Written 2026-10-27. Basis: the site was run locally and driven with Playwright at 1440 px and 390 px, in light and dark, using the sample output, one real generation (a TED talk: done in 13 s) and one bad link. The design references are the 84 DESIGN.md files in `.claude/awesome-design-md-main`.
 
 ## Verdict

@@ -1,6 +1,7 @@
 "use client";
 
-import { Copy, Download } from "lucide-react";
+import { AlertCircle, Check, Copy, Download, Plus, Square } from "lucide-react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Logo } from "@/components/Logo";
@@ -26,16 +27,14 @@ import {
 import { extractVideoId } from "@/lib/transcript";
 import type { SectionId } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { AccountMenu } from "./AccountMenu";
 import { ChannelTabs, CHANNELS, type ChannelId } from "./ChannelTabs";
 import { ClipsPanel, HooksPanel, LinkedInPanel, NewsletterPanel, ThreadPanel, type PanelProps } from "./Channels";
-import { EmptyState } from "./EmptyState";
-import { PreviewColumn } from "./PreviewColumn";
-import { RecentList } from "./RecentList";
+import { HistorySheet } from "./HistorySheet";
 import { SourceInfo } from "./SourceInfo";
-import { AccountMenu } from "./AccountMenu";
 import { SourcePanel } from "./SourcePanel";
-import { StyleControls } from "./StyleControls";
-import Link from "next/link";
+import { StartView } from "./StartView";
+import { StyleChips } from "./StyleChips";
 
 export function Studio() {
   const params = useSearchParams();
@@ -50,9 +49,10 @@ export function Studio() {
   const [pasted, setPasted] = useState("");
   const [showPaste, setShowPaste] = useState(() => params.get("mode") === "paste");
   const [channel, setChannel] = useState<ChannelId>("x");
-  const [view, setView] = useState<"edit" | "preview">("edit");
-  const [railTab, setRailTab] = useState<"new" | "recent">("new");
+  // The playhead on the source strip, and, separately, the cited moment a post has opened inline.
+  // Keeping them apart means opening a chip far down the page never grows the card at the top.
   const [activeSec, setActiveSec] = useState<number | null>(null);
+  const [openSec, setOpenSec] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
 
@@ -93,8 +93,7 @@ export function Studio() {
     }
     setLocalError(null);
     setActiveSec(null);
-    setRailTab("new");
-    setView("edit");
+    setOpenSec(null);
     void gen.generate({
       youtubeUrl: link || undefined,
       pastedTranscript: text || undefined,
@@ -122,6 +121,18 @@ export function Studio() {
   const loadSample = () => {
     gen.load(sampleCampaign());
     setActiveSec(null);
+    setOpenSec(null);
+    setChannel("x");
+  };
+
+  const newVideo = () => {
+    gen.reset();
+    setUrl("");
+    setPasted("");
+    setShowPaste(false);
+    setActiveSec(null);
+    setOpenSec(null);
+    setLocalError(null);
     setChannel("x");
   };
 
@@ -137,7 +148,8 @@ export function Studio() {
     downloadText(`scriptmatrix-${slugify(campaign.videoTitle)}.md`, campaignToMarkdown(campaign, prefs.numberedThread), "text/markdown");
   };
 
-  const jump = (sec: number) => setActiveSec(sec);
+  // A chip opens the moment it cites; pressing it again closes it.
+  const toggleMoment = (sec: number) => setOpenSec((current) => (current === sec ? null : sec));
 
   const panelProps = (section: SectionId): PanelProps | null =>
     campaign
@@ -146,10 +158,12 @@ export function Studio() {
           section: state.sections[section],
           voiceSample,
           running,
+          displayName: prefs.displayName,
+          activeSec: openSec,
           onEdit: gen.edit,
           onRegenerate: () => regenerate(section),
           onCopied: (label) => notify(`${label} copied`),
-          onJump: jump,
+          onJump: toggleMoment,
         }
       : null;
 
@@ -174,38 +188,37 @@ export function Studio() {
     }
   })();
 
-  const preview = campaign && (
-    <PreviewColumn
-      campaign={campaign}
-      channel={channel}
-      displayName={prefs.displayName}
-      numbered={prefs.numberedThread}
-      activeSec={activeSec}
-      onJump={jump}
-    />
-  );
-
   const totalSec = state.timings?.total ? (state.timings.total / 1000).toFixed(0) : null;
+  const sourceError = localError ?? (state.phase === "error" ? state.error : null);
+  const sourceErrorAction = localError ? null : state.errorAction;
 
   return (
     <div className="min-h-screen">
-      <header className="sticky top-0 z-40 border-b bg-paper">
-        <div className="mx-auto flex h-14 w-full max-w-[1480px] items-center justify-between gap-3 px-4 sm:px-6">
+      <header className="glass sticky top-0 z-40 border-b">
+        <div className="mx-auto flex h-14 w-full max-w-[1100px] items-center justify-between gap-3 px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <Logo />
             <span className="hidden border-l pl-3 text-sm text-muted sm:inline">Studio</span>
           </div>
-          <div className="flex items-center gap-1.5">
-            {campaign && !running && (
-              <>
-                <Button variant="outline" size="sm" onClick={copyAll}>
-                  <Copy /> <span className="hidden sm:inline">Copy all</span>
-                </Button>
-                <Button variant="ink" size="sm" onClick={download}>
-                  <Download /> <span className="hidden sm:inline">Download .md</span>
-                </Button>
-              </>
-            )}
+          <div className="flex items-center gap-1">
+            <HistorySheet
+              items={history}
+              activeId={campaign?.id}
+              onOpen={(c) => {
+                gen.load(c);
+                setActiveSec(null);
+                setOpenSec(null);
+                setChannel("x");
+              }}
+              onDelete={(id) => {
+                deleteCampaign(id);
+                cloud.remove(id);
+              }}
+              onClear={() => {
+                for (const c of history) cloud.remove(c.id);
+                clearHistory();
+              }}
+            />
             <Link href="/#pricing" className={cn(buttonVariants({ variant: "quiet", size: "sm" }), "hidden sm:inline-flex")}>
               Pricing
             </Link>
@@ -219,143 +232,119 @@ export function Studio() {
         {running ? `Working: ${state.stage}` : toast ?? ""}
       </div>
 
-      <div className="mx-auto grid w-full max-w-[1480px] gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[320px_minmax(0,1fr)] xl:grid-cols-[320px_minmax(0,1fr)_380px]">
-        {/* Left rail: source, style, history */}
-        <aside className="space-y-4 lg:sticky lg:top-[4.5rem] lg:max-h-[calc(100vh-5.5rem)] lg:self-start lg:overflow-y-auto lg:pr-1 scroll-thin">
-          <div role="tablist" aria-label="Rail" className="grid grid-cols-2 gap-1 rounded-[var(--radius-surface)] bg-sage p-1">
-            {(["new", "recent"] as const).map((t) => (
-              <button
-                key={t}
-                role="tab"
-                type="button"
-                aria-selected={railTab === t}
-                onClick={() => setRailTab(t)}
-                className={cn(
-                  "rounded-[var(--radius-control)] px-3 py-1.5 text-sm font-medium",
-                  railTab === t ? "bg-surface shadow-[var(--shadow-raised)]" : "text-muted hover:text-ink"
-                )}
-              >
-                {t === "new" ? "New" : `Recent${history.length ? ` (${history.length})` : ""}`}
-              </button>
-            ))}
-          </div>
+      {!campaign ? (
+        <StartView
+          onPreset={(link) => {
+            setUrl(link);
+            setLocalError(null);
+          }}
+          onSample={loadSample}
+        >
+          <SourcePanel
+            url={url}
+            onUrl={(v) => {
+              setUrl(v);
+              setLocalError(null);
+            }}
+            pasted={pasted}
+            onPasted={setPasted}
+            showPaste={showPaste || state.needsTranscript}
+            onShowPaste={setShowPaste}
+            prefetch={prefetch}
+            running={running}
+            stage={state.stage}
+            onSubmit={start}
+            onCancel={gen.cancel}
+            error={sourceError}
+            errorAction={sourceErrorAction}
+            footer={<StyleChips />}
+          />
+        </StartView>
+      ) : (
+        <main className="settle mx-auto w-full max-w-[860px] space-y-6 px-4 pb-32 pt-6 sm:px-6 sm:pt-8">
+          <SourceInfo
+            campaign={campaign}
+            live={running && !campaign.timeline}
+            activeSec={activeSec}
+            onActiveSec={setActiveSec}
+            onPinSelect={(pin) => {
+              setActiveSec(pin.sec);
+              setChannel(pin.id.startsWith("clip") ? "clips" : "x");
+            }}
+            action={
+              running ? (
+                <Button variant="outline" size="sm" onClick={gen.cancel}>
+                  <Square className="size-3 fill-current" /> Stop
+                </Button>
+              ) : (
+                <Button variant="outline" size="sm" onClick={newVideo}>
+                  <Plus /> New video
+                </Button>
+              )
+            }
+          />
 
-          {railTab === "new" ? (
-            <>
-              <SourcePanel
-                url={url}
-                onUrl={(v) => {
-                  setUrl(v);
-                  setLocalError(null);
-                }}
-                pasted={pasted}
-                onPasted={setPasted}
-                showPaste={showPaste || state.needsTranscript}
-                onShowPaste={setShowPaste}
-                prefetch={prefetch}
-                running={running}
-                onSubmit={start}
-                onCancel={gen.cancel}
-                error={localError ?? (state.phase === "error" ? state.error : null)}
-                errorAction={localError ? null : state.errorAction}
-              />
-              <StyleControls />
-              {campaign && (
-                <SourceInfo
-                  campaign={campaign}
-                  live={running && !campaign.timeline}
-                  activeSec={activeSec}
-                  onActiveSec={setActiveSec}
-                  onPinSelect={(pin) => {
-                    setActiveSec(pin.sec);
-                    setChannel(pin.id.startsWith("clip") ? "clips" : "x");
-                  }}
-                />
-              )}
-            </>
-          ) : (
-            <RecentList
-              items={history}
-              activeId={campaign?.id}
-              onOpen={(c) => {
-                gen.load(c);
-                setActiveSec(null);
-                setRailTab("new");
-              }}
-              onDelete={(id) => {
-                deleteCampaign(id);
-                cloud.remove(id);
-              }}
-              onClear={() => {
-                for (const c of history) cloud.remove(c.id);
-                clearHistory();
-              }}
-            />
-          )}
-        </aside>
+          <div className="space-y-4">
+            <ChannelTabs active={channel} onChange={setChannel} sections={state.sections} />
 
-        {/* Centre: the work */}
-        <main className={cn("min-w-0 space-y-4", !campaign && "xl:col-span-2")}>
-          {!campaign ? (
-            <EmptyState
-              onPreset={(link) => {
-                setUrl(link);
-                setRailTab("new");
-              }}
-              onSample={loadSample}
-            />
-          ) : (
-            <>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <ChannelTabs active={channel} onChange={setChannel} sections={state.sections} />
-                <div role="group" aria-label="View" className="flex gap-1 rounded-[var(--radius-surface)] bg-sage p-1 xl:hidden">
-                  {(["edit", "preview"] as const).map((v) => (
-                    <button
-                      key={v}
-                      type="button"
-                      aria-pressed={view === v}
-                      onClick={() => setView(v)}
-                      className={cn(
-                        "rounded-[var(--radius-control)] px-3 py-1.5 text-sm font-medium capitalize",
-                        view === v ? "bg-surface shadow-[var(--shadow-raised)]" : "text-muted"
-                      )}
-                    >
-                      {v}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {(running || (state.phase === "done" && totalSec)) && (
-                <p className="flex items-center gap-2 text-sm text-muted">
-                  {running ? (
-                    <>
-                      <span className="pulse-live size-2 rounded-full bg-live" aria-hidden="true" />
-                      {state.stage || "Working"}…
-                    </>
-                  ) : (
-                    <>Finished in {totalSec} seconds. Edits save automatically in this browser.</>
+            {state.phase === "error" && state.error && (
+              <p role="alert" className="flex items-start gap-2.5 rounded-[var(--radius-surface)] border border-live/40 bg-live/10 p-3.5 text-sm">
+                <AlertCircle className="mt-0.5 size-4 shrink-0 text-live" aria-hidden="true" />
+                <span>
+                  {state.error}{" "}
+                  {state.errorAction === "login" && (
+                    <Link href="/login?next=/studio" className="font-medium text-accent underline underline-offset-4">
+                      Sign in
+                    </Link>
                   )}
-                </p>
-              )}
+                  {state.errorAction === "upgrade" && (
+                    <Link href="/#pricing" className="font-medium text-accent underline underline-offset-4">
+                      See plans
+                    </Link>
+                  )}
+                </span>
+              </p>
+            )}
 
-              <div id="channel-panel" role="tabpanel" aria-labelledby={`tab-${channel}`} tabIndex={-1}>
-                <div className={cn(view === "preview" && "hidden xl:block")}>{activePanel}</div>
-                <div className={cn("xl:hidden", view === "edit" && "hidden")}>{preview}</div>
-              </div>
-            </>
-          )}
+            {(running || (state.phase === "done" && totalSec)) && (
+              <p className="flex items-center gap-2 text-sm text-muted">
+                {running ? (
+                  <>
+                    <span className="pulse-live size-2 rounded-full bg-accent" aria-hidden="true" />
+                    {state.stage || "Working"}…
+                  </>
+                ) : (
+                  <>Finished in {totalSec} seconds. Edits save automatically in this browser.</>
+                )}
+              </p>
+            )}
+
+            <div id="channel-panel" role="tabpanel" aria-labelledby={`tab-${channel}`} tabIndex={-1}>
+              {activePanel}
+            </div>
+          </div>
         </main>
+      )}
 
-        {/* Right: live preview on wide screens */}
-        <aside className="hidden xl:sticky xl:top-[4.5rem] xl:block xl:max-h-[calc(100vh-5.5rem)] xl:self-start xl:overflow-y-auto scroll-thin">
-          {campaign && preview}
-        </aside>
-      </div>
+      {campaign && !running && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
+          <div className="glass pointer-events-auto flex items-center gap-1.5 rounded-full border p-1.5 shadow-[var(--shadow-pop)]">
+            <Button variant="outline" size="md" className="rounded-full" onClick={copyAll}>
+              <Copy /> Copy all
+            </Button>
+            <Button variant="primary" size="md" className="rounded-full" onClick={download}>
+              <Download /> Download .md
+            </Button>
+          </div>
+        </div>
+      )}
 
       {toast && (
-        <div className="settle fixed bottom-5 right-5 z-50 rounded-[var(--radius-control)] bg-ink px-4 py-2.5 text-sm font-medium text-paper shadow-[var(--shadow-pop)]">
-          {toast}
+        <div
+          role="status"
+          className="settle glass fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium shadow-[var(--shadow-pop)]"
+        >
+          <Check className="size-4 text-ok" aria-hidden="true" /> {toast}
         </div>
       )}
     </div>

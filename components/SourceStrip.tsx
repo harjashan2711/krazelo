@@ -73,7 +73,7 @@ export function SourceStrip({
         aria-valuenow={scrubbable ? (playhead ?? 0) : undefined}
         aria-valuetext={scrubbable ? formatTimecode(playhead ?? 0) : undefined}
         className={cn(
-          "relative w-full overflow-visible rounded-[var(--radius-surface)] bg-studio px-3 touch-pan-y",
+          "relative w-full overflow-visible rounded-[var(--radius-surface)] border border-white/10 bg-studio px-3 shadow-[inset_0_1px_0_rgb(255_255_255/0.05)] touch-pan-y",
           heightClass,
           scrubbable && "cursor-ew-resize",
           dragging && "cursor-grabbing"
@@ -145,7 +145,7 @@ export function SourceStrip({
               <span
                 className={cn(
                   "mt-0.5 block size-2.5 rotate-45 rounded-[1px] ring-2 ring-studio",
-                  pin.tone === "clip" ? "bg-on-studio" : "bg-accent"
+                  pin.tone === "clip" ? "bg-on-studio" : "bg-[#8c9aff]"
                 )}
               />
             </button>
@@ -155,10 +155,10 @@ export function SourceStrip({
         {playRatio !== null && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-1.5 z-20 w-0.5 -translate-x-1/2 rounded-full bg-accent shadow-[0_0_0_2px_var(--studio)]"
+            className="pointer-events-none absolute inset-y-1.5 z-20 w-0.5 -translate-x-1/2 rounded-full bg-on-studio shadow-[0_0_0_2px_var(--studio),0_0_14px_2px_rgb(140_154_255/0.55)]"
             style={{ left: `calc(0.75rem + (100% - 1.5rem) * ${playRatio})` }}
           >
-            <span className="absolute -top-0.5 left-1/2 block size-3 -translate-x-1/2 rounded-full bg-accent ring-2 ring-studio" />
+            <span className="absolute -top-0.5 left-1/2 block size-3 -translate-x-1/2 rounded-full bg-on-studio ring-2 ring-studio" />
           </div>
         )}
       </div>

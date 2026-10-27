@@ -15,7 +15,7 @@ export default function LoginPage() {
   return (
     <>
       <SiteHeader />
-      <main className="mx-auto w-full max-w-[1240px] px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
+      <main className="mx-auto w-full max-w-[1180px] px-4 py-16 sm:px-6 sm:py-24 lg:px-8">
         <div className="mx-auto max-w-[480px] rounded-[var(--radius-surface)] border bg-surface p-6 shadow-[var(--shadow-raised)] sm:p-10">
           <h1 className="heading text-[clamp(2rem,4vw,2.5rem)]">Sign in to keep your posts.</h1>
           <p className="mt-3 text-muted">Your history follows you across devices, and your plan limits apply to your account.</p>

@@ -1,12 +1,16 @@
 "use client";
 
-import { Copy, Download, RotateCw } from "lucide-react";
+import { Copy, Download, ExternalLink, RotateCw } from "lucide-react";
+import { useSyncExternalStore } from "react";
+import { handleFor } from "@/components/previews/PostPreviews";
 import { Button } from "@/components/ui/button";
 import type { SectionState } from "@/hooks/useGeneration";
 import { clipsToSrt, countXCharacters, formatTimecode, LINKEDIN_FOLD, X_LIMIT } from "@/lib/format";
 import { downloadText } from "@/lib/download";
+import { DEFAULT_PREFS, prefsStore, updatePrefs } from "@/lib/storage";
 import type { Campaign, SectionId, Verification } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { nearestSegment } from "@/lib/verification";
 import { EditableBlock } from "./EditableBlock";
 
 export interface PanelProps {
@@ -14,6 +18,10 @@ export interface PanelProps {
   section: SectionState;
   voiceSample: string;
   running: boolean;
+  /** The name shown on posts, as the platform would show it. */
+  displayName: string;
+  /** The moment in the source the user has opened, if any. */
+  activeSec: number | null;
   onEdit: (update: (c: Campaign) => Campaign) => void;
   onRegenerate: () => void;
   onCopied: (label: string) => void;
@@ -28,14 +36,11 @@ const VERDICT_STYLE: Record<Verification, string> = {
 
 function Skeleton({ lines = 3 }: { lines?: number }) {
   return (
-    <div className="space-y-2.5 rounded-[var(--radius-surface)] border bg-surface p-4" aria-hidden="true">
+    <div className="card relative space-y-2.5 overflow-hidden p-4" aria-hidden="true">
       {Array.from({ length: lines }, (_, i) => (
-        <div
-          key={i}
-          className="pulse-live h-3.5 rounded-full bg-sage"
-          style={{ width: `${92 - i * 14}%`, animationDelay: `${i * 140}ms` }}
-        />
+        <div key={i} className="h-3.5 rounded-full bg-sage" style={{ width: `${92 - i * 14}%` }} />
       ))}
+      <div className="shimmer absolute inset-0" />
     </div>
   );
 }
@@ -60,24 +65,27 @@ export function PanelShell({
   const { section, running, onRegenerate } = props;
   return (
     <section aria-labelledby={`panel-${id}-title`} className="space-y-3">
-      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <header className="flex flex-wrap items-end justify-between gap-x-4 gap-y-2">
         <div>
-          <h2 id={`panel-${id}-title`} className="text-lg font-semibold">
+          <h2 id={`panel-${id}-title`} className="heading text-2xl">
             {title}
           </h2>
-          <p className="text-sm text-muted">{note}</p>
+          <p className="mt-1 text-sm text-muted">{note}</p>
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
           {section.status === "waiting" && <span className="text-sm text-muted">Waiting for the model…</span>}
           {section.status === "writing" && (
             <span className="flex items-center gap-1.5 text-sm text-muted" role="status">
-              <span className="pulse-live size-2 rounded-full bg-live" aria-hidden="true" /> Writing
+              <span className="pulse-live size-2 rounded-full bg-accent" aria-hidden="true" /> Writing
             </span>
           )}
           {actions}
-          <Button variant="quiet" size="sm" disabled={running} onClick={onRegenerate}>
-            <RotateCw /> {hasContent ? "Regenerate" : "Try again"}
-          </Button>
+          {/* While a section is still waiting its first words there is nothing to retry yet. */}
+          {section.status !== "waiting" && (
+            <Button variant="quiet" size="sm" disabled={running} onClick={onRegenerate}>
+              <RotateCw /> {hasContent ? "Regenerate" : "Try again"}
+            </Button>
+          )}
         </div>
       </header>
 
@@ -91,25 +99,77 @@ export function PanelShell({
   );
 }
 
-function TimeChip({ sec, onJump }: { sec: number; onJump: (sec: number) => void }) {
+function TimeChip({ sec, active, onJump }: { sec: number; active: boolean; onJump: (sec: number) => void }) {
   return (
     <button
       type="button"
       onClick={() => onJump(sec)}
-      className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs tabular text-accent hover:brightness-95"
-      title="Show this moment in the source"
+      aria-expanded={active}
+      className={cn(
+        "rounded-full px-2 py-0.5 font-mono text-xs tabular text-accent hover:brightness-125",
+        active ? "bg-accent text-on-accent hover:brightness-100" : "bg-accent-soft"
+      )}
+      title="Show the moment this came from"
     >
       Said at {formatTimecode(sec)}
     </button>
   );
 }
 
+/** The sentence that was spoken at the second a post cites, with a link to hear it. */
+function SaidExcerpt({ campaign, sec }: { campaign: Campaign; sec: number }) {
+  const segment = campaign.transcript ? nearestSegment(sec, campaign.transcript) : null;
+  if (!segment) return null;
+  const isVideo = /^[A-Za-z0-9_-]{11}$/.test(campaign.videoId);
+  return (
+    <div className="settle mt-3 rounded-[var(--radius-control)] border bg-paper p-3">
+      <p className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
+        <span>
+          You said, at <span className="font-mono tabular text-ink">{formatTimecode(segment.sec)}</span>
+        </span>
+        {isVideo && (
+          <a
+            href={`https://www.youtube.com/watch?v=${campaign.videoId}&t=${segment.sec}s`}
+            target="_blank"
+            rel="noreferrer"
+            className="flex items-center gap-1 text-accent underline-offset-4 hover:underline"
+          >
+            Open on YouTube <ExternalLink className="size-3.5" aria-hidden="true" />
+          </a>
+        )}
+      </p>
+      <p className="reading mt-1 text-[0.95rem]">&ldquo;{segment.text}&rdquo;</p>
+    </div>
+  );
+}
+
+/** A small field for the name shown on previews. Asked for here, where the name appears. */
+export function NameField() {
+  const prefs = useSyncExternalStore(prefsStore.subscribe, prefsStore.getSnapshot, prefsStore.getServerSnapshot);
+  const value = prefs.displayName === DEFAULT_PREFS.displayName ? "" : prefs.displayName;
+  return (
+    <label className="flex items-center gap-2 text-sm text-muted">
+      <span className="whitespace-nowrap">Shown as</span>
+      <input
+        value={value}
+        maxLength={40}
+        placeholder="Your name"
+        onChange={(e) => updatePrefs({ displayName: e.target.value })}
+        className="h-8 w-32 rounded-[var(--radius-control)] border bg-paper px-2.5 text-sm text-ink placeholder:text-muted focus:border-accent"
+      />
+    </label>
+  );
+}
+
+const nameOf = (displayName: string) => displayName.trim() || "Your Name";
+
 // --- X thread -------------------------------------------------------------------------
 
 export function ThreadPanel(props: PanelProps & { numbered: boolean; onNumbered: (v: boolean) => void }) {
-  const { campaign, section, voiceSample, numbered, onNumbered, onEdit, onCopied, onJump } = props;
+  const { campaign, section, voiceSample, numbered, onNumbered, displayName, activeSec, onEdit, onCopied, onJump } = props;
   const writing = section.status === "writing";
   const total = campaign.thread.length;
+  const name = nameOf(displayName);
 
   const copyAll = async () => {
     const text = campaign.thread.map((p, i) => (numbered ? `${i + 1}/${total} ${p.text}` : p.text)).join("\n\n");
@@ -125,13 +185,14 @@ export function ThreadPanel(props: PanelProps & { numbered: boolean; onNumbered:
     <PanelShell
       id="thread"
       title="X thread"
-      note="Each post is shown the way X counts it."
+      note="Each post is counted the way X counts it."
       props={props}
       hasContent={total > 0}
       actions={
         total > 0 && !writing ? (
           <>
-            <label className="mr-1 flex items-center gap-1.5 whitespace-nowrap text-sm text-muted">
+            <NameField />
+            <label className="mx-1 flex items-center gap-1.5 whitespace-nowrap text-sm text-muted">
               <input type="checkbox" checked={numbered} onChange={(e) => onNumbered(e.target.checked)} className="size-4 accent-[var(--accent)]" />
               Number posts
             </label>
@@ -147,6 +208,8 @@ export function ThreadPanel(props: PanelProps & { numbered: boolean; onNumbered:
           const shown = numbered && total > 1 ? `${i + 1}/${total} ${post.text}` : post.text;
           const count = countXCharacters(shown);
           const isLast = i === total - 1;
+          const sec = post.sourceSec;
+          const open = typeof sec === "number" && activeSec === sec;
           return (
             <EditableBlock
               key={i}
@@ -155,15 +218,17 @@ export function ThreadPanel(props: PanelProps & { numbered: boolean; onNumbered:
               value={post.text}
               voiceSample={voiceSample}
               writing={writing && isLast}
+              avatarName={name}
               onCopied={onCopied}
-              onChange={(text) =>
-                onEdit((c) => ({ ...c, thread: c.thread.map((p, j) => (j === i ? { ...p, text } : p)) }))
-              }
+              onChange={(text) => onEdit((c) => ({ ...c, thread: c.thread.map((p, j) => (j === i ? { ...p, text } : p)) }))}
               header={
                 <>
-                  <span className="font-semibold">Post {i + 1}</span>
-                  <span className="text-muted">of {total}</span>
-                  {typeof post.sourceSec === "number" && <TimeChip sec={post.sourceSec} onJump={onJump} />}
+                  <span className="font-semibold">{name}</span>
+                  <span className="text-muted">@{handleFor(name)}</span>
+                  <span className="font-mono text-xs tabular text-muted">
+                    {i + 1}/{total}
+                  </span>
+                  {typeof sec === "number" && <TimeChip sec={sec} active={open} onJump={onJump} />}
                 </>
               }
               meter={
@@ -171,6 +236,7 @@ export function ThreadPanel(props: PanelProps & { numbered: boolean; onNumbered:
                   {count}/{X_LIMIT}
                 </span>
               }
+              below={open && typeof sec === "number" ? <SaidExcerpt campaign={campaign} sec={sec} /> : null}
             />
           );
         })}
@@ -182,10 +248,11 @@ export function ThreadPanel(props: PanelProps & { numbered: boolean; onNumbered:
 // --- LinkedIn --------------------------------------------------------------------------
 
 export function LinkedInPanel(props: PanelProps) {
-  const { campaign, section, voiceSample, onEdit, onCopied } = props;
+  const { campaign, section, voiceSample, displayName, onEdit, onCopied } = props;
   const text = campaign.linkedin;
   const opening = text.split("\n").slice(0, 2).join(" ").length;
   const writing = section.status === "writing";
+  const name = nameOf(displayName);
 
   return (
     <PanelShell
@@ -194,6 +261,7 @@ export function LinkedInPanel(props: PanelProps) {
       note={`LinkedIn cuts the feed preview at about ${LINKEDIN_FOLD} characters.`}
       props={props}
       hasContent={text.length > 0}
+      actions={text.length > 0 && !writing ? <NameField /> : null}
     >
       {(text || writing) && (
         <EditableBlock
@@ -203,10 +271,16 @@ export function LinkedInPanel(props: PanelProps) {
           voiceSample={voiceSample}
           writing={writing}
           minRows={10}
+          avatarName={name}
           textClassName="reading text-[1.02rem]"
           onCopied={onCopied}
           onChange={(linkedin) => onEdit((c) => ({ ...c, linkedin }))}
-          header={<span className="font-semibold">Post</span>}
+          header={
+            <>
+              <span className="font-semibold">{name}</span>
+              <span className="text-muted">Your headline</span>
+            </>
+          }
           meter={
             <span className="font-mono text-xs tabular text-muted">
               {text.length} characters
@@ -252,16 +326,10 @@ export function ClipsPanel(props: PanelProps) {
     >
       <ul className="space-y-3">
         {clips.map((clip, i) => (
-          <li key={i} className="rounded-[var(--radius-surface)] border bg-surface p-4">
+          <li key={i} className="card p-4">
             <div className="flex flex-wrap items-center gap-2">
               {campaign.hasTiming !== false && (
-                <button
-                  type="button"
-                  onClick={() => onJump(clip.startSec)}
-                  className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs tabular text-accent hover:brightness-95"
-                >
-                  {formatTimecode(clip.startSec)}
-                </button>
+                <TimeChip sec={clip.startSec} active={props.activeSec === clip.startSec} onJump={onJump} />
               )}
               <h3 className="font-semibold">{clip.headline}</h3>
               <span className="ml-auto flex items-center gap-1">
@@ -273,10 +341,11 @@ export function ClipsPanel(props: PanelProps) {
                 <CopyButton text={clip.quote} label={`Quote ${i + 1}`} onCopied={onCopied} />
               </span>
             </div>
-            <blockquote className="reading mt-2 text-[1.02rem]">“{clip.quote}”</blockquote>
+            <blockquote className="reading mt-2.5 text-[1.05rem]">&ldquo;{clip.quote}&rdquo;</blockquote>
             {!writing && clip.verification === "Not found" && (
               <p className="mt-2 text-sm text-live">These words are not in the transcript. Do not post this as a quote.</p>
             )}
+            {props.activeSec === clip.startSec && <SaidExcerpt campaign={campaign} sec={clip.startSec} />}
           </li>
         ))}
       </ul>
@@ -300,9 +369,9 @@ export function HooksPanel(props: PanelProps) {
     >
       <div className="space-y-3">
         {campaign.thesis && (
-          <div className="rounded-[var(--radius-surface)] bg-sage/60 p-4">
-            <h3 className="text-sm font-semibold text-muted">Core thesis</h3>
-            <p className={cn("reading mt-1 text-[1.02rem]", writing && campaign.hooks.length === 0 && "writing")}>{campaign.thesis}</p>
+          <div className="rounded-[var(--radius-surface)] border border-accent/30 bg-accent-soft p-4">
+            <h3 className="text-sm font-semibold text-accent">Core thesis</h3>
+            <p className={cn("reading mt-1 text-[1.05rem]", writing && campaign.hooks.length === 0 && "writing")}>{campaign.thesis}</p>
           </div>
         )}
         {campaign.hooks.map((h, i) => (
@@ -328,6 +397,8 @@ export function HooksPanel(props: PanelProps) {
 export function NewsletterPanel(props: PanelProps) {
   const { campaign, section, voiceSample, onEdit, onCopied } = props;
   const writing = section.status === "writing";
+  const first = campaign.newsletter.split("\n")[0] ?? "";
+  const subject = first.startsWith("Subject:") ? first.replace(/^Subject:\s*/, "") : "";
 
   return (
     <PanelShell
@@ -348,7 +419,12 @@ export function NewsletterPanel(props: PanelProps) {
           textClassName="reading text-[1.02rem]"
           onCopied={onCopied}
           onChange={(newsletter) => onEdit((c) => ({ ...c, newsletter }))}
-          header={<span className="font-semibold">Dispatch</span>}
+          header={
+            <>
+              <span className="font-semibold">Dispatch</span>
+              {subject && <span className="text-muted">Subject: {subject}</span>}
+            </>
+          }
         />
       )}
     </PanelShell>
