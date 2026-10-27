@@ -280,6 +280,20 @@ export function useGeneration() {
     [run]
   );
 
+  /**
+   * Rewrite all five sections in a new tone, audience or voice, from the same source. Returns
+   * false when there is nothing to rewrite from, such as pasted work reopened from history.
+   */
+  const restyle = useCallback(
+    (overrides: Partial<GenerateParams>) => {
+      const last = lastRequest.current;
+      if (!last) return false;
+      void run({ ...last, ...overrides }, SECTION_IDS, true);
+      return true;
+    },
+    [run]
+  );
+
   const cancel = useCallback(() => {
     abortRef.current?.abort();
     dispatch({ type: "fail", error: "Stopped." });
@@ -299,5 +313,5 @@ export function useGeneration() {
     dispatch({ type: "reset" });
   }, []);
 
-  return { state, generate, regenerate, cancel, load, edit, reset };
+  return { state, generate, regenerate, restyle, cancel, load, edit, reset };
 }

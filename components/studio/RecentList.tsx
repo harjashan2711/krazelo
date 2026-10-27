@@ -14,7 +14,9 @@ export function RecentList({
   onOpen,
   onDelete,
   onClear,
+  emptyText = "Finished posts are saved here, in this browser.",
 }: {
+  emptyText?: string;
   items: Campaign[];
   activeId?: string;
   onOpen: (c: Campaign) => void;
@@ -24,7 +26,7 @@ export function RecentList({
   if (items.length === 0) {
     return (
       <p className="rounded-[var(--radius-surface)] border border-dashed p-6 text-center text-sm text-muted">
-        Finished posts are saved here, in this browser.
+        {emptyText}
       </p>
     );
   }

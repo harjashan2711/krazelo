@@ -1,7 +1,9 @@
 "use client";
 
-import { ArrowUpRight, Sparkles } from "lucide-react";
+import { ArrowUpRight, Info, Sparkles } from "lucide-react";
+import { useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
+import { introStore } from "@/lib/storage";
 
 // Public talks with captions, used as one-click starting points. Titles and channels were checked
 // against YouTube's oEmbed data; no thumbnails are hotlinked.
@@ -23,14 +25,20 @@ const PRESETS = [
 /** Everything under the input on the empty studio: a talk to try, and a finished example to explore. */
 export function StartView({
   children,
+  notice,
   onPreset,
   onSample,
 }: {
+  /** Shown above the input, for example when a saved piece of work could not be found. */
+  notice?: React.ReactNode;
   /** The input card, so it sits between the heading and the shortcuts. */
   children: React.ReactNode;
   onPreset: (url: string) => void;
   onSample: () => void;
 }) {
+  // The server snapshot is "seen", so the tip never flashes in during hydration.
+  const seenIntro = useSyncExternalStore(introStore.subscribe, introStore.getSnapshot, () => true);
+
   return (
     <div className="relative isolate overflow-hidden">
       <div className="aurora" aria-hidden="true" />
@@ -42,9 +50,29 @@ export function StartView({
           Paste a YouTube link. The first post starts typing in a few seconds, and you can edit while the rest arrives.
         </p>
 
+        {notice && (
+          <p role="status" className="settle mt-7 flex items-start gap-2.5 rounded-[var(--radius-surface)] border bg-sage/60 p-3.5 text-sm">
+            <Info className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
+            <span>{notice}</span>
+          </p>
+        )}
+
         <div className="rise mt-9" style={{ ["--i" as string]: 2 }}>
           {children}
         </div>
+
+        {!seenIntro && (
+          <p className="settle mt-4 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-center text-sm text-muted">
+            <span>First time? Paste a link, watch the posts type out, then copy them or plan your week.</span>
+            <button
+              type="button"
+              onClick={() => introStore.set(true)}
+              className="font-medium text-accent underline underline-offset-4 hover:no-underline"
+            >
+              Got it
+            </button>
+          </p>
+        )}
 
         <div className="rise mt-10" style={{ ["--i" as string]: 3 }}>
           <h2 className="px-1 text-sm font-medium text-muted">No link handy? Try a public talk</h2>

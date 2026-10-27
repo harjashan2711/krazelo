@@ -5,9 +5,11 @@ import type { SectionState } from "@/hooks/useGeneration";
 import type { SectionId } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
-export type ChannelId = "x" | "linkedin" | "clips" | "hooks" | "newsletter";
+export type ChannelId = "week" | "x" | "linkedin" | "clips" | "hooks" | "newsletter";
 
-export const CHANNELS: Array<{ id: ChannelId; label: string; section: SectionId }> = [
+/** `section` is null for the week plan, which is built from all the others. */
+export const CHANNELS: Array<{ id: ChannelId; label: string; section: SectionId | null }> = [
+  { id: "week", label: "Week plan", section: null },
   { id: "x", label: "X thread", section: "thread" },
   { id: "linkedin", label: "LinkedIn", section: "linkedin" },
   { id: "newsletter", label: "Newsletter", section: "newsletter" },
@@ -49,7 +51,12 @@ export function ChannelTabs({
       className="flex gap-1 overflow-x-auto scroll-thin rounded-[calc(var(--radius-surface)-2px)] border bg-sage/70 p-1 max-sm:[mask-image:linear-gradient(to_right,#000_88%,transparent)]"
     >
       {CHANNELS.map((ch, i) => {
-        const status = sections[ch.section].status;
+        // The week plan is "writing" while any section is, and ready once none are.
+        const status = ch.section
+          ? sections[ch.section].status
+          : Object.values(sections).some((s) => s.status === "writing" || s.status === "waiting")
+            ? "waiting"
+            : "done";
         const selected = ch.id === active;
         return (
           <button

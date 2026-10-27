@@ -63,6 +63,15 @@ export function StyleChips() {
   const voices = useSyncExternalStore(voicesStore.subscribe, voicesStore.getSnapshot, voicesStore.getServerSnapshot);
   const active = voices.find((v) => v.id === prefs.voiceId) ?? null;
 
+  // Each menu closes as soon as a choice is made, so a pick never leaves a layer over the page.
+  const [openMenu, setOpenMenu] = useState<"tone" | "audience" | "voice" | null>(null);
+  const menu = (id: "tone" | "audience" | "voice") => ({
+    open: openMenu === id,
+    onOpenChange: (open: boolean) => {
+      setOpenMenu(open ? id : null);
+      if (!open && id === "voice") setEditing(null);
+    },
+  });
   const [editing, setEditing] = useState<"new" | "edit" | null>(null);
   const [name, setName] = useState("");
   const [sample, setSample] = useState("");
@@ -84,7 +93,7 @@ export function StyleChips() {
 
   return (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Style">
-      <Popover>
+      <Popover {...menu("tone")}>
         <PopoverTrigger aria-label={`Tone: ${toneLabel(prefs.tone)}`} className="rounded-full">
           <Chip icon={<Pencil />} label="Tone" value={toneLabel(prefs.tone)} dimmed={Boolean(active)} />
         </PopoverTrigger>
@@ -94,7 +103,10 @@ export function StyleChips() {
               <p className="px-3 pb-1 pt-2 text-sm text-muted">Your voice &ldquo;{active.name}&rdquo; is in use, so tone is a backup.</p>
             )}
             {TONES.map((t) => (
-              <Option key={t} selected={prefs.tone === t} title={TONE_INFO[t].label} hint={TONE_INFO[t].hint} onSelect={() => updatePrefs({ tone: t })} />
+              <Option key={t} selected={prefs.tone === t} title={TONE_INFO[t].label} hint={TONE_INFO[t].hint} onSelect={() => {
+                  updatePrefs({ tone: t });
+                  setOpenMenu(null);
+                }} />
             ))}
           </div>
           <label className="mt-1 flex items-center gap-2.5 border-t px-3 pb-2 pt-3 text-sm">
@@ -109,20 +121,23 @@ export function StyleChips() {
         </PopoverContent>
       </Popover>
 
-      <Popover>
+      <Popover {...menu("audience")}>
         <PopoverTrigger aria-label={`Audience: ${audienceLabel(prefs.audience)}`} className="rounded-full">
           <Chip icon={<Users />} label="For" value={audienceLabel(prefs.audience)} />
         </PopoverTrigger>
         <PopoverContent>
           <div role="menu" aria-label="Audience">
             {AUDIENCES.map((a) => (
-              <Option key={a} selected={prefs.audience === a} title={AUDIENCE_INFO[a].label} hint={AUDIENCE_INFO[a].hint} onSelect={() => updatePrefs({ audience: a })} />
+              <Option key={a} selected={prefs.audience === a} title={AUDIENCE_INFO[a].label} hint={AUDIENCE_INFO[a].hint} onSelect={() => {
+                  updatePrefs({ audience: a });
+                  setOpenMenu(null);
+                }} />
             ))}
           </div>
         </PopoverContent>
       </Popover>
 
-      <Popover onOpenChange={(open) => !open && setEditing(null)}>
+      <Popover {...menu("voice")}>
         <PopoverTrigger aria-label={`Voice: ${active ? active.name : "not set"}`} className="rounded-full">
           <Chip icon={<Mic2 />} label="Voice" value={active ? active.name : "Not set"} />
         </PopoverTrigger>
@@ -173,9 +188,15 @@ export function StyleChips() {
             <div>
               <p className="px-3 pb-1 pt-2 text-sm text-muted">Paste a few paragraphs you wrote and the posts will follow your sentences.</p>
               <div role="menu" aria-label="Voice">
-                <Option selected={!active} title="Use a tone" hint="No sample. Posts follow the tone you picked." onSelect={() => updatePrefs({ voiceId: null })} />
+                <Option selected={!active} title="Use a tone" hint="No sample. Posts follow the tone you picked." onSelect={() => {
+                    updatePrefs({ voiceId: null });
+                    setOpenMenu(null);
+                  }} />
                 {voices.map((v) => (
-                  <Option key={v.id} selected={prefs.voiceId === v.id} title={v.name} hint={`${v.sample.slice(0, 56).trim()}…`} onSelect={() => updatePrefs({ voiceId: v.id })} />
+                  <Option key={v.id} selected={prefs.voiceId === v.id} title={v.name} hint={`${v.sample.slice(0, 56).trim()}…`} onSelect={() => {
+                      updatePrefs({ voiceId: v.id });
+                      setOpenMenu(null);
+                    }} />
                 ))}
               </div>
               <div className="mt-1 flex items-center gap-1.5 border-t px-1.5 pt-2">

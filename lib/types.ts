@@ -96,6 +96,8 @@ export interface Campaign {
   linkedin: string;
   clips: ClipMoment[];
   newsletter: string;
+  /** The order of the week plan, as post ids. Absent until the user moves a day. */
+  weekOrder?: string[];
 }
 
 export interface SectionPayloads {

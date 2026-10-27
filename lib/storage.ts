@@ -246,3 +246,8 @@ export function migrateLegacyStorage(): void {
     console.warn("[ScriptMatrix] legacy storage migration skipped:", err);
   }
 }
+
+// --- First-visit tip ---------------------------------------------------------------------
+
+/** True once the person has dismissed the short "how this works" tip on the start screen. */
+export const introStore = createLocalStore<boolean>("scriptmatrix_intro_seen", false, (raw) => raw === true);

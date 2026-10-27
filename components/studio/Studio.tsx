@@ -1,8 +1,8 @@
 "use client";
 
-import { AlertCircle, Check, Copy, Download, Plus, Square } from "lucide-react";
+import { AlertCircle, Check, Copy, Download, Keyboard, Plus, Square, Wand2 } from "lucide-react";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
@@ -25,25 +25,35 @@ import {
   voicesStore,
 } from "@/lib/storage";
 import { extractVideoId } from "@/lib/transcript";
-import type { SectionId } from "@/lib/types";
+import type { Campaign, SectionId } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./AccountMenu";
 import { ChannelTabs, CHANNELS, type ChannelId } from "./ChannelTabs";
 import { ClipsPanel, HooksPanel, LinkedInPanel, NewsletterPanel, ThreadPanel, type PanelProps } from "./Channels";
 import { HistorySheet } from "./HistorySheet";
+import { RestyleSheet } from "./RestyleSheet";
+import { ShortcutsSheet } from "./ShortcutsSheet";
 import { SourceInfo } from "./SourceInfo";
 import { SourcePanel } from "./SourcePanel";
 import { StartView } from "./StartView";
 import { StyleChips } from "./StyleChips";
+import { WeekPanel } from "./WeekPanel";
 
-export function Studio() {
+const TAB_FOR_WEEK_ITEM = { x: "x", linkedin: "linkedin", newsletter: "newsletter", hooks: "hooks", clips: "clips" } as const;
+
+/** True once the page has hydrated, so anything read from browser storage is the real value. */
+const subscribeNever = () => () => undefined;
+
+export function Studio({ initialId }: { initialId?: string }) {
   const params = useSearchParams();
+  const pathname = usePathname();
   const gen = useGeneration();
   const { state } = gen;
 
   const prefs = useSyncExternalStore(prefsStore.subscribe, prefsStore.getSnapshot, prefsStore.getServerSnapshot);
   const voices = useSyncExternalStore(voicesStore.subscribe, voicesStore.getSnapshot, voicesStore.getServerSnapshot);
   const history = useSyncExternalStore(historyStore.subscribe, historyStore.getSnapshot, historyStore.getServerSnapshot);
+  const hydrated = useSyncExternalStore(subscribeNever, () => true, () => false);
 
   const [url, setUrl] = useState(() => params.get("url") ?? "");
   const [pasted, setPasted] = useState("");
@@ -55,6 +65,9 @@ export function Studio() {
   const [openSec, setOpenSec] = useState<number | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [localError, setLocalError] = useState<string | null>(null);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [restyleOpen, setRestyleOpen] = useState(false);
 
   const account = useAccount();
   const cloud = useCloudSync(Boolean(account?.user));
@@ -66,7 +79,7 @@ export function Studio() {
 
   const notify = useCallback((message: string) => {
     setToast(message);
-    setTimeout(() => setToast((t) => (t === message ? null : t)), 2200);
+    setTimeout(() => setToast((t) => (t === message ? null : t)), 2600);
   }, []);
 
   // Bring saved work from earlier versions across, once.
@@ -83,6 +96,38 @@ export function Studio() {
     }
   }, [state.phase, state.campaign, schedulePush]);
 
+  // Opening /studio/<id> brings that piece of work back. It waits for the history to be read from
+  // the browser, and again for work arriving from the account on a new device.
+  const openedFromUrl = useRef<string | null>(null);
+  const reopen = (c: Campaign) => {
+    gen.load(c);
+    setActiveSec(null);
+    setOpenSec(null);
+    setChannel("week");
+  };
+  const reopenRef = useRef(reopen);
+  useEffect(() => {
+    reopenRef.current = reopen;
+  });
+  useEffect(() => {
+    if (!initialId || campaign || openedFromUrl.current === initialId) return;
+    const found = history.find((c) => c.id === initialId);
+    if (!found) return;
+    openedFromUrl.current = initialId;
+    reopenRef.current(found);
+  }, [initialId, history, campaign]);
+
+  // The address always names the work on screen, so reload, back and bookmarks all land on it.
+  // It also depends on the router's own idea of the path: if the router rewrites the address
+  // back, this puts it right again instead of leaving the bar and the screen out of step.
+  const campaignId = campaign?.id ?? null;
+  const hadCampaign = useRef(false);
+  useEffect(() => {
+    if (campaignId) hadCampaign.current = true;
+    const target = campaignId ? `/studio/${campaignId}` : hadCampaign.current ? "/studio" : null;
+    if (target && pathname !== target) window.history.replaceState(null, "", target);
+  }, [campaignId, pathname]);
+
   const start = useCallback(() => {
     const link = url.trim();
     const text = showPaste ? pasted.trim() : "";
@@ -94,6 +139,7 @@ export function Studio() {
     setLocalError(null);
     setActiveSec(null);
     setOpenSec(null);
+    setChannel("x");
     void gen.generate({
       youtubeUrl: link || undefined,
       pastedTranscript: text || undefined,
@@ -125,7 +171,7 @@ export function Studio() {
     setChannel("x");
   };
 
-  const newVideo = () => {
+  const newVideo = useCallback(() => {
     gen.reset();
     setUrl("");
     setPasted("");
@@ -134,9 +180,21 @@ export function Studio() {
     setOpenSec(null);
     setLocalError(null);
     setChannel("x");
-  };
+  }, [gen]);
 
   const regenerate = (section: SectionId) => void gen.regenerate(section);
+
+  const restyle = () => {
+    const started = gen.restyle({
+      tone: prefs.tone,
+      audience: prefs.audience,
+      voiceSample,
+      includeEmojis: prefs.includeEmojis,
+    });
+    if (!started) notify("This work was opened from history without its source. Start a new video to restyle it.");
+  };
+  // Restyling needs the source. A reopened video can be fetched again; reopened pasted text cannot.
+  const canRestyle = Boolean(state.meta) || Boolean(campaign?.youtubeUrl);
 
   const copyAll = async () => {
     if (!campaign) return;
@@ -151,6 +209,34 @@ export function Studio() {
   // A chip opens the moment it cites; pressing it again closes it.
   const toggleMoment = (sec: number) => setOpenSec((current) => (current === sec ? null : sec));
 
+  // Keyboard shortcuts. Keys that are plain letters or digits never fire while typing in a box.
+  const keysRef = useRef<(e: KeyboardEvent) => void>(() => undefined);
+  useEffect(() => {
+    keysRef.current = (e) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setHistoryOpen(true);
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName))) return;
+      if (e.key === "?") {
+        setShortcutsOpen(true);
+      } else if (campaign && /^[1-6]$/.test(e.key)) {
+        const tab = CHANNELS[Number(e.key) - 1];
+        if (tab) setChannel(tab.id);
+      } else if (campaign && !running && e.key.toLowerCase() === "n") {
+        newVideo();
+      }
+    };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => keysRef.current(e);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
+
   const panelProps = (section: SectionId): PanelProps | null =>
     campaign
       ? {
@@ -163,6 +249,7 @@ export function Studio() {
           onEdit: gen.edit,
           onRegenerate: () => regenerate(section),
           onCopied: (label) => notify(`${label} copied`),
+          onNotice: notify,
           onJump: toggleMoment,
         }
       : null;
@@ -173,8 +260,20 @@ export function Studio() {
     const c = panelProps("clips");
     const h = panelProps("hooks");
     const n = panelProps("newsletter");
-    if (!t || !l || !c || !h || !n) return null;
+    if (!campaign || !t || !l || !c || !h || !n) return null;
     switch (channel) {
+      case "week":
+        return (
+          <WeekPanel
+            campaign={campaign}
+            numbered={prefs.numberedThread}
+            running={running}
+            onEdit={gen.edit}
+            onCopied={t.onCopied}
+            onNotice={notify}
+            onOpenTab={(tab) => setChannel(TAB_FOR_WEEK_ITEM[tab])}
+          />
+        );
       case "x":
         return <ThreadPanel {...t} numbered={prefs.numberedThread} onNumbered={(v) => updatePrefs({ numberedThread: v })} />;
       case "linkedin":
@@ -191,6 +290,7 @@ export function Studio() {
   const totalSec = state.timings?.total ? (state.timings.total / 1000).toFixed(0) : null;
   const sourceError = localError ?? (state.phase === "error" ? state.error : null);
   const sourceErrorAction = localError ? null : state.errorAction;
+  const missingWork = hydrated && Boolean(initialId) && !campaign && state.phase === "idle";
 
   return (
     <div className="min-h-screen">
@@ -204,12 +304,9 @@ export function Studio() {
             <HistorySheet
               items={history}
               activeId={campaign?.id}
-              onOpen={(c) => {
-                gen.load(c);
-                setActiveSec(null);
-                setOpenSec(null);
-                setChannel("x");
-              }}
+              open={historyOpen}
+              onOpenChange={setHistoryOpen}
+              onOpen={reopen}
               onDelete={(id) => {
                 deleteCampaign(id);
                 cloud.remove(id);
@@ -222,11 +319,17 @@ export function Studio() {
             <Link href="/#pricing" className={cn(buttonVariants({ variant: "quiet", size: "sm" }), "hidden sm:inline-flex")}>
               Pricing
             </Link>
+            <Button variant="quiet" size="icon" className="hidden sm:inline-flex" aria-label="Keyboard shortcuts" onClick={() => setShortcutsOpen(true)}>
+              <Keyboard />
+            </Button>
             <AccountMenu account={account} />
             <ThemeToggle />
           </div>
         </div>
       </header>
+
+      <ShortcutsSheet open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+      <RestyleSheet open={restyleOpen} onOpenChange={setRestyleOpen} onApply={restyle} />
 
       <div className="sr-only" aria-live="polite">
         {running ? `Working: ${state.stage}` : toast ?? ""}
@@ -234,6 +337,14 @@ export function Studio() {
 
       {!campaign ? (
         <StartView
+          notice={
+            missingWork ? (
+              <>
+                That piece of work isn&apos;t saved on this device. It may have been deleted, interrupted before it finished, or
+                made on another device. Start a new one below.
+              </>
+            ) : undefined
+          }
           onPreset={(link) => {
             setUrl(link);
             setLocalError(null);
@@ -277,9 +388,16 @@ export function Studio() {
                   <Square className="size-3 fill-current" /> Stop
                 </Button>
               ) : (
-                <Button variant="outline" size="sm" onClick={newVideo}>
-                  <Plus /> New video
-                </Button>
+                <div className="flex items-center gap-1.5">
+                  {canRestyle && (
+                    <Button variant="outline" size="sm" onClick={() => setRestyleOpen(true)}>
+                      <Wand2 /> <span className="max-sm:sr-only">Restyle</span>
+                    </Button>
+                  )}
+                  <Button variant="outline" size="sm" onClick={newVideo}>
+                    <Plus /> <span className="max-sm:sr-only">New video</span>
+                  </Button>
+                </div>
               )
             }
           />
@@ -307,14 +425,27 @@ export function Studio() {
             )}
 
             {(running || (state.phase === "done" && totalSec)) && (
-              <p className="flex items-center gap-2 text-sm text-muted">
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted">
                 {running ? (
                   <>
-                    <span className="pulse-live size-2 rounded-full bg-accent" aria-hidden="true" />
-                    {state.stage || "Working"}…
+                    <span className="flex items-center gap-2">
+                      <span className="pulse-live size-2 rounded-full bg-accent" aria-hidden="true" />
+                      {state.stage || "Working"}…
+                    </span>
                   </>
                 ) : (
-                  <>Finished in {totalSec} seconds. Edits save automatically in this browser.</>
+                  <>
+                    <span>Finished in {totalSec} seconds. Edits save automatically in this browser.</span>
+                    {channel !== "week" && (
+                      <button
+                        type="button"
+                        onClick={() => setChannel("week")}
+                        className="font-medium text-accent underline underline-offset-4 hover:no-underline"
+                      >
+                        See your week plan
+                      </button>
+                    )}
+                  </>
                 )}
               </p>
             )}
@@ -342,9 +473,9 @@ export function Studio() {
       {toast && (
         <div
           role="status"
-          className="settle glass fixed bottom-20 left-1/2 z-50 flex -translate-x-1/2 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium shadow-[var(--shadow-pop)]"
+          className="settle glass fixed bottom-20 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium shadow-[var(--shadow-pop)]"
         >
-          <Check className="size-4 text-ok" aria-hidden="true" /> {toast}
+          <Check className="size-4 shrink-0 text-ok" aria-hidden="true" /> <span>{toast}</span>
         </div>
       )}
     </div>

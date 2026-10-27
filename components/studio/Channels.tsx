@@ -1,14 +1,16 @@
 "use client";
 
-import { Copy, Download, ExternalLink, RotateCw } from "lucide-react";
+import { Copy, Download, ExternalLink, ImageDown, RotateCw } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { handleFor } from "@/components/previews/PostPreviews";
 import { Button } from "@/components/ui/button";
 import type { SectionState } from "@/hooks/useGeneration";
-import { clipsToSrt, countXCharacters, formatTimecode, LINKEDIN_FOLD, X_LIMIT } from "@/lib/format";
-import { downloadText } from "@/lib/download";
+import { clipsToSrt, countXCharacters, formatTimecode, LINKEDIN_FOLD, slugify, threadForCopy, X_LIMIT } from "@/lib/format";
+import { copyToClipboard, downloadBlob, downloadText } from "@/lib/download";
+import { renderQuoteCard } from "@/lib/quote-card";
+import { firstThreadPost, shareToLinkedIn, shareToX } from "@/lib/share";
 import { DEFAULT_PREFS, prefsStore, updatePrefs } from "@/lib/storage";
-import type { Campaign, SectionId, Verification } from "@/lib/types";
+import type { Campaign, ClipMoment, SectionId, Verification } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { nearestSegment } from "@/lib/verification";
 import { EditableBlock } from "./EditableBlock";
@@ -25,6 +27,8 @@ export interface PanelProps {
   onEdit: (update: (c: Campaign) => Campaign) => void;
   onRegenerate: () => void;
   onCopied: (label: string) => void;
+  /** A short message for the toast, such as where a share link went. */
+  onNotice: (message: string) => void;
   onJump: (sec: number) => void;
 }
 
@@ -166,10 +170,16 @@ const nameOf = (displayName: string) => displayName.trim() || "Your Name";
 // --- X thread -------------------------------------------------------------------------
 
 export function ThreadPanel(props: PanelProps & { numbered: boolean; onNumbered: (v: boolean) => void }) {
-  const { campaign, section, voiceSample, numbered, onNumbered, displayName, activeSec, onEdit, onCopied, onJump } = props;
+  const { campaign, section, voiceSample, numbered, onNumbered, displayName, activeSec, onEdit, onCopied, onNotice, onJump } = props;
   const writing = section.status === "writing";
   const total = campaign.thread.length;
   const name = nameOf(displayName);
+
+  const openInX = async () => {
+    const first = firstThreadPost(threadForCopy(campaign, numbered));
+    if (shareToX(first)) onNotice("X is open with the first post. Reply to it with the rest");
+    else onNotice((await copyToClipboard(first)) ? "Too long for a link, so it is copied. Paste it into X" : "Too long for a link");
+  };
 
   const copyAll = async () => {
     const text = campaign.thread.map((p, i) => (numbered ? `${i + 1}/${total} ${p.text}` : p.text)).join("\n\n");
@@ -198,6 +208,9 @@ export function ThreadPanel(props: PanelProps & { numbered: boolean; onNumbered:
             </label>
             <Button variant="outline" size="sm" onClick={copyAll}>
               <Copy /> Copy thread
+            </Button>
+            <Button variant="outline" size="sm" onClick={() => void openInX()} title="Opens X with the first post filled in">
+              <ExternalLink /> Open in X
             </Button>
           </>
         ) : null
@@ -248,7 +261,7 @@ export function ThreadPanel(props: PanelProps & { numbered: boolean; onNumbered:
 // --- LinkedIn --------------------------------------------------------------------------
 
 export function LinkedInPanel(props: PanelProps) {
-  const { campaign, section, voiceSample, displayName, onEdit, onCopied } = props;
+  const { campaign, section, voiceSample, displayName, onEdit, onCopied, onNotice } = props;
   const text = campaign.linkedin;
   const opening = text.split("\n").slice(0, 2).join(" ").length;
   const writing = section.status === "writing";
@@ -261,7 +274,24 @@ export function LinkedInPanel(props: PanelProps) {
       note={`LinkedIn cuts the feed preview at about ${LINKEDIN_FOLD} characters.`}
       props={props}
       hasContent={text.length > 0}
-      actions={text.length > 0 && !writing ? <NameField /> : null}
+      actions={
+        text.length > 0 && !writing ? (
+          <>
+            <NameField />
+            <Button
+              variant="outline"
+              size="sm"
+              title="Copies the post and opens LinkedIn's composer"
+              onClick={async () => {
+                const result = await shareToLinkedIn(text);
+                onNotice(result.copied ? "Copied. LinkedIn is open: paste if the box is empty" : "LinkedIn is open. Copy the post first");
+              }}
+            >
+              <ExternalLink /> Open in LinkedIn
+            </Button>
+          </>
+        ) : null
+      }
     >
       {(text || writing) && (
         <EditableBlock
@@ -301,9 +331,26 @@ export function LinkedInPanel(props: PanelProps) {
 // --- Clip moments ---------------------------------------------------------------------
 
 export function ClipsPanel(props: PanelProps) {
-  const { campaign, section, onCopied, onJump } = props;
+  const { campaign, section, onCopied, onNotice, onJump } = props;
   const clips = campaign.clips;
   const writing = section.status === "writing";
+
+  const saveCard = async (clip: ClipMoment) => {
+    try {
+      const blob = await renderQuoteCard({
+        quote: clip.quote,
+        headline: clip.headline,
+        author: campaign.videoAuthor,
+        videoTitle: campaign.videoTitle,
+        startSec: clip.startSec,
+        timeline: campaign.timeline,
+      });
+      downloadBlob(`scriptmatrix-quote-${slugify(clip.headline)}.png`, blob);
+      onNotice("Quote card saved");
+    } catch (err) {
+      onNotice(err instanceof Error ? err.message : "Couldn't make the card");
+    }
+  };
 
   return (
     <PanelShell
@@ -337,6 +384,11 @@ export function ClipsPanel(props: PanelProps) {
                   <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", VERDICT_STYLE[clip.verification])}>
                     {clip.verification}
                   </span>
+                )}
+                {!writing && clip.verification !== "Not found" && (
+                  <Button variant="quiet" size="sm" aria-label={`Save quote ${i + 1} as an image`} onClick={() => void saveCard(clip)}>
+                    <ImageDown /> <span className="max-sm:sr-only">Image</span>
+                  </Button>
                 )}
                 <CopyButton text={clip.quote} label={`Quote ${i + 1}`} onCopied={onCopied} />
               </span>
