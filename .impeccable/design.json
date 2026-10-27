@@ -1,0 +1,156 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-10-26T00:00:00Z",
+  "title": "Design System: ScriptMatrix",
+  "extensions": {
+    "colorMeta": {
+      "paper": { "role": "neutral", "displayName": "Mineral Paper", "canonical": "#edefea", "darkValue": "#0b161b", "tonalRamp": ["#1a1c1b", "#3a3d3b", "#5c605d", "#8a8f8b", "#b4b9b3", "#d2d6cf", "#e4e7e1", "#f4f5f1"] },
+      "surface": { "role": "neutral", "displayName": "Manuscript Surface", "canonical": "#f7f8f5", "darkValue": "#12232a", "tonalRamp": ["#1a1c1b", "#3a3d3b", "#5c605d", "#8a8f8b", "#b4b9b3", "#d2d6cf", "#e4e7e1", "#f7f8f5"] },
+      "sage": { "role": "neutral", "displayName": "Sage Track", "canonical": "#d9dfd6", "darkValue": "#1b323b", "tonalRamp": ["#2a312b", "#475149", "#68746a", "#8d998f", "#adb8ab", "#c6cec3", "#d9dfd6", "#eceee9"] },
+      "ink": { "role": "neutral", "displayName": "Press Ink", "canonical": "#1a1c1b", "darkValue": "#e9ece6", "contrast": "16.07:1 on surface (light)", "tonalRamp": ["#0d0e0e", "#1a1c1b", "#2c2f2d", "#3f4341", "#5c605d", "#7d827f", "#a3a7a4", "#d0d3d1"] },
+      "muted": { "role": "neutral", "displayName": "Quiet Metadata", "canonical": "#4e5551", "darkValue": "#a3b1ab", "contrast": "6.61:1 on paper (light), 8.24:1 on paper (dark)", "tonalRamp": ["#1f2321", "#343a37", "#4e5551", "#687069", "#858c87", "#a3aaa5", "#c2c7c3", "#e0e3e0"] },
+      "line": { "role": "neutral", "displayName": "Hairline", "canonical": "#c6cec3", "darkValue": "#2b434c", "tonalRamp": ["#3a4538", "#566453", "#73836f", "#93a290", "#aab6a7", "#c6cec3", "#dde2db", "#eef1ec"] },
+      "accent": { "role": "primary", "displayName": "Cobalt Signal", "canonical": "#2e4fd8", "darkValue": "#8ba2ff", "contrast": "5.62:1 on paper (light), 7.61:1 on paper (dark)", "tonalRamp": ["#101c55", "#1a2f94", "#2e4fd8", "#506ce0", "#7487ea", "#9aa8f0", "#c3cbf6", "#dfe5fb"] },
+      "accent-soft": { "role": "primary", "displayName": "Cobalt Wash", "canonical": "#dfe5fb", "darkValue": "#1c2a5a", "tonalRamp": ["#1c2a5a", "#3c4d96", "#6475c8", "#8e9cdc", "#b0bbea", "#c9d1f3", "#dfe5fb", "#f0f3fd"] },
+      "studio": { "role": "neutral", "displayName": "Studio Slate", "canonical": "#0f1f26", "darkValue": "#060e12", "tonalRamp": ["#060e12", "#0f1f26", "#1c3540", "#2f4852", "#3a5560", "#5d7882", "#8fa6ad", "#c3d0d4"] },
+      "live": { "role": "status", "displayName": "Live Red", "canonical": "#a82a17", "darkValue": "#ff7d66", "contrast": "6.03:1 on paper (light)", "tonalRamp": ["#4a1108", "#781d10", "#a82a17", "#c2492f", "#d6705a", "#e79583", "#f2bcb0", "#fae0da"] },
+      "ok": { "role": "status", "displayName": "Verified Green", "canonical": "#1b6349", "darkValue": "#62c9a0", "tonalRamp": ["#0b2a1e", "#124232", "#1b6349", "#35816a", "#5ca08a", "#8bbfae", "#b9dacf", "#d5ebe1"] },
+      "warn": { "role": "status", "displayName": "Paraphrase Amber", "canonical": "#8f4b0a", "darkValue": "#e6a95f", "tonalRamp": ["#3d1f03", "#663505", "#8f4b0a", "#b06a26", "#c98b4f", "#dcad7f", "#ebcaa5", "#f3e3cc"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display (.display)", "purpose": "Landing hero only, 3rem and above. Bricolage Grotesque 700, opsz 96, wdth 105, tracking -0.028em." },
+      "heading": { "displayName": "Heading (.heading)", "purpose": "Display voice below about 3rem. opsz 48, wdth 100, tracking -0.02em, line-height 1.08." },
+      "body": { "displayName": "Body", "purpose": "UI text and X posts. 0.9375rem, line-height 1.55." },
+      "reading": { "displayName": "Reading (.reading)", "purpose": "Literata for LinkedIn, newsletter, quotes. Line-height 1.62, 66ch max." },
+      "label": { "displayName": "Label", "purpose": "JetBrains Mono tabular numerals for timecodes, counters and timers only." }
+    },
+    "shadows": [
+      { "name": "raised", "value": "0 1px 2px rgb(15 31 38 / 0.06), 0 12px 28px -14px rgb(15 31 38 / 0.28)", "purpose": "Selected segment in tab rails and toggles. Dark: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -14px rgb(0 0 0 / 0.7)." },
+      { "name": "pop", "value": "0 2px 4px rgb(15 31 38 / 0.08), 0 24px 48px -20px rgb(15 31 38 / 0.38)", "purpose": "Floating menus and the toast. Dark: 0 2px 4px rgb(0 0 0 / 0.45), 0 24px 48px -20px rgb(0 0 0 / 0.85)." },
+      { "name": "playhead-halo", "value": "0 0 0 2px var(--studio)", "purpose": "Slate ring separating the playhead from the bars." }
+    ],
+    "motion": [
+      { "name": "ease-out-expo", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Easing for settle-in and strip rise." },
+      { "name": "settle-in", "value": "320ms, translateY(6px) to 0, opacity 0 to 1", "purpose": "Entrance for elements that resolve." },
+      { "name": "writing-caret", "value": "1s steps(1) infinite, 2px cobalt bar", "purpose": "Marks text still being written." },
+      { "name": "strip-rise", "value": "620ms, scaleY(0.08) to 1", "purpose": "Strip bars rising on first render (state indicator)." },
+      { "name": "pulse-live", "value": "1.4s ease-in-out infinite, opacity 1 to 0.35", "purpose": "Placeholder bars while a run has no data yet." },
+      { "name": "press", "value": "90ms transform translateY(1px); 140ms color, background, border, opacity", "purpose": "Button press and hover." },
+      { "name": "reduced-motion", "value": "durations 0.01ms; settle, strip-rise and caret animation removed; scroll-behavior auto", "purpose": "prefers-reduced-motion: reduce." }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one main action per view; disabled reads as grey.",
+      "html": "<button class=\"ds-btn-primary\">Write my posts</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; height: 48px; padding: 0 24px; border: 1px solid transparent; border-radius: 6px; background: var(--accent, #2e4fd8); color: var(--on-accent, #fff); font-family: var(--font-ui, system-ui); font-size: 1rem; font-weight: 500; cursor: pointer; transition: background-color 140ms ease, transform 90ms ease; } .ds-btn-primary:hover { filter: brightness(1.1); } .ds-btn-primary:active { transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 2px solid var(--accent, #2e4fd8); outline-offset: 2px; } .ds-btn-primary:disabled { background: var(--sage, #d9dfd6); color: var(--muted, #4e5551); cursor: not-allowed; }"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Default button: surface fill with hairline border.",
+      "html": "<button class=\"ds-btn-outline\">Shorter</button>",
+      "css": ".ds-btn-outline { height: 36px; padding: 0 14px; border: 1px solid var(--line, #c6cec3); border-radius: 6px; background: var(--surface, #f7f8f5); color: var(--ink, #1a1c1b); font-family: var(--font-ui, system-ui); font-size: 0.875rem; font-weight: 500; cursor: pointer; transition: background-color 140ms ease; } .ds-btn-outline:hover { background: var(--sage, #d9dfd6); } .ds-btn-outline:focus-visible { outline: 2px solid var(--accent, #2e4fd8); outline-offset: 2px; }"
+    },
+    {
+      "name": "Quiet Button",
+      "kind": "button",
+      "refersTo": "button-quiet",
+      "description": "Toolbar action: muted text, ink on hover.",
+      "html": "<button class=\"ds-btn-quiet\">Refine</button>",
+      "css": ".ds-btn-quiet { height: 32px; padding: 0 10px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--muted, #4e5551); font-family: var(--font-ui, system-ui); font-size: 0.8125rem; font-weight: 500; cursor: pointer; transition: background-color 140ms ease, color 140ms ease; } .ds-btn-quiet:hover { background: var(--sage, #d9dfd6); color: var(--ink, #1a1c1b); } .ds-btn-quiet:focus-visible { outline: 2px solid var(--accent, #2e4fd8); outline-offset: 2px; }"
+    },
+    {
+      "name": "Link Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Hero URL field; cobalt border on focus.",
+      "html": "<input class=\"ds-input\" placeholder=\"https://www.youtube.com/watch?v=\" />",
+      "css": ".ds-input { height: 48px; width: 280px; padding: 0 16px; border: 1px solid var(--line, #c6cec3); border-radius: 6px; background: var(--surface, #f7f8f5); color: var(--ink, #1a1c1b); font-family: var(--font-ui, system-ui); font-size: 1rem; caret-color: var(--accent, #2e4fd8); } .ds-input::placeholder { color: var(--muted, #4e5551); } .ds-input:focus { border-color: var(--accent, #2e4fd8); outline: 2px solid var(--accent, #2e4fd8); outline-offset: 2px; }"
+    },
+    {
+      "name": "Source Strip",
+      "kind": "custom",
+      "refersTo": "source-strip",
+      "description": "Slate density timeline with diamond pins and a cobalt playhead.",
+      "html": "<div class=\"ds-strip\"><div class=\"ds-strip-bars\"><i style=\"height:30%\"></i><i style=\"height:55%\"></i><i style=\"height:80%\"></i><i style=\"height:45%\"></i><i class=\"dim\" style=\"height:65%\"></i><i class=\"dim\" style=\"height:35%\"></i><i class=\"dim\" style=\"height:70%\"></i><i class=\"dim\" style=\"height:25%\"></i></div><span class=\"ds-pin post\" style=\"left:22%\"></span><span class=\"ds-pin clip\" style=\"left:70%\"></span><span class=\"ds-playhead\" style=\"left:45%\"></span></div>",
+      "css": ".ds-strip { position: relative; width: 320px; height: 96px; padding: 0 12px; border-radius: 12px; background: var(--studio, #0f1f26); } .ds-strip-bars { position: absolute; left: 12px; right: 12px; top: 28px; bottom: 12px; display: flex; align-items: flex-end; gap: 1px; } .ds-strip-bars i { flex: 1; border-radius: 1px; background: var(--studio-bar, #8fa6ad); } .ds-strip-bars i.dim { background: var(--studio-bar-dim, #3a5560); } .ds-pin { position: absolute; top: 8px; width: 10px; height: 10px; transform: rotate(45deg); border-radius: 1px; box-shadow: 0 0 0 2px var(--studio, #0f1f26); } .ds-pin.post { background: var(--accent, #2e4fd8); } .ds-pin.clip { background: var(--on-studio, #edefea); } .ds-playhead { position: absolute; top: 6px; bottom: 6px; width: 2px; border-radius: 9999px; background: var(--accent, #2e4fd8); box-shadow: 0 0 0 2px var(--studio, #0f1f26); }"
+    },
+    {
+      "name": "X Post Card",
+      "kind": "card",
+      "refersTo": "post-card",
+      "description": "Neutral X thread post with timecode receipt and character counter.",
+      "html": "<article class=\"ds-post\"><span class=\"ds-avatar\">SM</span><div><p class=\"ds-name\"><b>Ada Lovelace</b> <span>@ada</span></p><p class=\"ds-text\">1/6 The first draft of every post is the transcript, not your memory.</p><div class=\"ds-foot\"><button class=\"ds-receipt\">Said at 2:14</button><span>74/280</span></div></div></article>",
+      "css": ".ds-post { display: flex; gap: 12px; width: 340px; padding: 16px; border: 1px solid var(--line, #c6cec3); border-radius: 12px; background: var(--surface, #f7f8f5); color: var(--ink, #1a1c1b); font-family: var(--font-ui, system-ui); } .ds-avatar { display: flex; align-items: center; justify-content: center; flex: none; width: 40px; height: 40px; border-radius: 9999px; background: var(--studio, #0f1f26); color: var(--on-studio, #edefea); font-size: 0.75rem; font-weight: 600; } .ds-name { margin: 0; font-size: 0.875rem; } .ds-name span { color: var(--muted, #4e5551); } .ds-text { margin: 4px 0 0; font-size: 0.9375rem; line-height: 1.6; } .ds-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-family: var(--font-mono, ui-monospace); font-size: 0.75rem; font-variant-numeric: tabular-nums; color: var(--muted, #4e5551); } .ds-receipt { padding: 2px 8px; border: 0; border-radius: 9999px; background: var(--accent-soft, #dfe5fb); color: var(--accent, #2e4fd8); font: inherit; cursor: pointer; } .ds-receipt:hover { filter: brightness(0.95); }"
+    },
+    {
+      "name": "Verification Badges",
+      "kind": "chip",
+      "refersTo": "badge-verified",
+      "description": "Verified, Paraphrased and Not found verdicts for clip quotes.",
+      "html": "<span class=\"ds-badge ok\">Verified</span> <span class=\"ds-badge warn\">Paraphrased</span> <span class=\"ds-badge live\">Not found</span>",
+      "css": ".ds-badge { display: inline-block; padding: 2px 10px; border-radius: 9999px; font-family: var(--font-ui, system-ui); font-size: 0.75rem; font-weight: 500; } .ds-badge.ok { background: var(--ok-soft, #d5ebe1); color: var(--ok, #1b6349); } .ds-badge.warn { background: var(--warn-soft, #f3e3cc); color: var(--warn, #8f4b0a); } .ds-badge.live { background: color-mix(in srgb, var(--live, #a82a17) 15%, transparent); color: var(--live, #a82a17); }"
+    },
+    {
+      "name": "Tab Rail",
+      "kind": "nav",
+      "refersTo": "post-card",
+      "description": "Sage rail with a raised selected segment.",
+      "html": "<div class=\"ds-tabs\"><button class=\"on\">X thread</button><button>LinkedIn</button><button>Newsletter</button></div>",
+      "css": ".ds-tabs { display: inline-flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--sage, #d9dfd6); } .ds-tabs button { padding: 6px 14px; border: 0; border-radius: 8px; background: transparent; color: var(--muted, #4e5551); font-family: var(--font-ui, system-ui); font-size: 0.875rem; font-weight: 500; cursor: pointer; } .ds-tabs button:hover { color: var(--ink, #1a1c1b); } .ds-tabs button.on { background: var(--surface, #f7f8f5); color: var(--ink, #1a1c1b); box-shadow: var(--shadow-raised, 0 1px 2px rgb(15 31 38 / 0.06), 0 12px 28px -14px rgb(15 31 38 / 0.28)); } .ds-tabs button:focus-visible { outline: 2px solid var(--accent, #2e4fd8); outline-offset: 2px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Signal to Print",
+    "overview": "ScriptMatrix turns spoken broadcast signal into written editorial authority. The one memorable object is the Source Strip: a deep broadcast-slate timeline of speech-density bars, with diamond pins for posts and clip moments and a cobalt playhead you can drag. Everything around it is quiet, high-contrast mineral paper, and the cobalt accent is the single voice that connects a sentence on the page to the second it was spoken.\n\nThe system has two themes built from one set of variables. Light is mineral paper with ink on it. Dark swaps the same variables to a deep slate ground with paper-colored text and a lightened cobalt. The Source Strip is slate in both themes. Components never branch on theme.\n\nThe tone is editorial and unhurried. Type does the structural work. Depth is mostly tonal and hairline; shadows appear only on things that are raised or floating. Platform previews are neutral cards with no platform branding.",
+    "keyCharacteristics": [
+      "One accent (cobalt) used for pins, playhead, timecode receipts, links, focus, selection and the caret.",
+      "Slate Source Strip identical in both themes; paper and surface flip.",
+      "Two display styles: .display for the hero, .heading for everything below about 3rem.",
+      "Sentence case everywhere; mono restricted to timecodes, counters and timers.",
+      "Two authored motions only: a settle-in entrance and the writing caret.",
+      "Neutral, unbranded platform previews (X post, LinkedIn with a see-more fold, newsletter)."
+    ],
+    "rules": [
+      { "name": "The One Voice Rule", "body": "Cobalt is the only accent. It marks a connection to the source (pin, playhead, receipt, link) or an interaction (focus, selection, caret). If a decoration is cobalt for its own sake, remove it.", "section": "colors" },
+      { "name": "The Slate Stays Slate Rule", "body": "The Source Strip and its bars use the studio tokens in both themes. Never theme the strip toward paper.", "section": "colors" },
+      { "name": "The Status Is Earned Rule", "body": "Live red, green and amber appear only when they report a state: generating, failed, verified, paraphrased. Never use them as decoration or brand color.", "section": "colors" },
+      { "name": "The Measured Contrast Rule", "body": "Text pairs have been measured: muted-on-paper 6.61:1, accent-on-paper 5.62:1, ink-on-surface 16.07:1, live-on-paper 6.03:1 (light); muted-on-paper 8.24:1, accent-on-paper 7.61:1 (dark). A new text color must meet AA on the surface it sits on before it is added.", "section": "colors" },
+      { "name": "The Two Display Styles Rule", "body": ".display is for the hero; .heading is for everything smaller. Do not apply .display tracking to text under about 3rem or it cramps.", "section": "typography" },
+      { "name": "The Numbers Only Rule", "body": "Mono is for numbers. Never set words, tags or decorative labels in mono.", "section": "typography" },
+      { "name": "The Sentence Case Rule", "body": "Sentence case everywhere. No tracked-out all-caps labels, no eyebrows above headings.", "section": "typography" },
+      { "name": "The Soft Shadow Only Rule", "body": "Shadows are soft, offset downward, slate-tinted, and used on raised or floating elements. Never a hard offset shadow, and never a shadow on a resting card.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do reference the variables (var(--paper), bg-surface, text-accent) so dark theme is a swap, not a rewrite.",
+      "Do keep the Source Strip slate and diamond-pinned in both themes.",
+      "Do use .display for the hero and .heading for anything below about 3rem.",
+      "Do use cobalt only for source connections and interaction states.",
+      "Do put numbers in mono with tabular figures and posts in Literata at 66ch or less.",
+      "Do show honest state: writing caret, real stage names, and verdict badges with a plain sentence.",
+      "Do keep platform previews neutral and character-accurate."
+    ],
+    "donts": [
+      "Don't add eyebrow labels, kickers, or tracked all-caps text.",
+      "Don't use gradient text or gradient fills as decoration.",
+      "Don't use hard offset shadows or put a shadow on a resting card.",
+      "Don't build structure from grids of identical icon cards.",
+      "Don't add arrows to buttons or links.",
+      "Don't invent scores, ratings, customer counts or logos.",
+      "Don't show skeletons when nothing is generating.",
+      "Don't use red, green or amber as decoration.",
+      "Don't use platform logos or brand colors in previews."
+    ]
+  }
+}

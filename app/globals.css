@@ -1,0 +1,299 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+/* ScriptMatrix: "Signal to Print". Tokens live as plain variables so the dark theme is a swap, not a rewrite. */
+:root {
+  --paper: #edefea;
+  --surface: #f7f8f5;
+  --sage: #d9dfd6;
+  --ink: #1a1c1b;
+  --muted: #4e5551;
+  --line: #c6cec3;
+  --accent: #2e4fd8;
+  --on-accent: #ffffff;
+  --accent-soft: #dfe5fb;
+  --studio: #0f1f26;
+  --studio-bar: #8fa6ad;
+  --studio-bar-dim: #3a5560;
+  --on-studio: #edefea;
+  --live: #a82a17;
+  --ok: #1b6349;
+  --ok-soft: #d5ebe1;
+  --warn: #8f4b0a;
+  --warn-soft: #f3e3cc;
+  --shadow-raised:
+    0 1px 2px rgb(15 31 38 / 0.06), 0 12px 28px -14px rgb(15 31 38 / 0.28);
+  --shadow-pop:
+    0 2px 4px rgb(15 31 38 / 0.08), 0 24px 48px -20px rgb(15 31 38 / 0.38);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --paper: #0b161b;
+  --surface: #12232a;
+  --sage: #1b323b;
+  --ink: #e9ece6;
+  --muted: #a3b1ab;
+  --line: #2b434c;
+  --accent: #8ba2ff;
+  --on-accent: #0b161b;
+  --accent-soft: #1c2a5a;
+  --studio: #060e12;
+  --studio-bar: #9db3ba;
+  --studio-bar-dim: #2f4852;
+  --on-studio: #e9ece6;
+  --live: #ff7d66;
+  --ok: #62c9a0;
+  --ok-soft: #123629;
+  --warn: #e6a95f;
+  --warn-soft: #3a280f;
+  --shadow-raised:
+    0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -14px rgb(0 0 0 / 0.7);
+  --shadow-pop:
+    0 2px 4px rgb(0 0 0 / 0.45), 0 24px 48px -20px rgb(0 0 0 / 0.85);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --font-ui: var(--font-bricolage), system-ui, -apple-system, sans-serif;
+  --font-reading: var(--font-literata), Georgia, serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sage: var(--sage);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-studio: var(--studio);
+  --color-studio-bar: var(--studio-bar);
+  --color-studio-bar-dim: var(--studio-bar-dim);
+  --color-on-studio: var(--on-studio);
+  --color-live: var(--live);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+
+  --radius-control: 6px;
+  --radius-surface: 12px;
+  --shadow-raised: var(--shadow-raised);
+  --shadow-pop: var(--shadow-pop);
+
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    background-color: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-ui);
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    font-feature-settings: "kern", "liga";
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p,
+  blockquote,
+  li {
+    text-wrap: pretty;
+  }
+
+  .font-mono,
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Browser surfaces: selection, caret, scrollbars and focus all carry the palette. */
+  ::selection {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+
+  input,
+  textarea {
+    caret-color: var(--accent);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line) transparent;
+  }
+
+  button:not(:disabled),
+  a {
+    transition:
+      background-color 140ms ease,
+      color 140ms ease,
+      border-color 140ms ease,
+      transform 90ms ease,
+      opacity 140ms ease;
+  }
+
+  button:not(:disabled):active {
+    transform: translateY(1px);
+  }
+
+  button:disabled {
+    cursor: not-allowed;
+  }
+
+  textarea {
+    resize: none;
+  }
+}
+
+@layer utilities {
+  .display {
+    font-family: var(--font-ui);
+    font-variation-settings: "opsz" 96, "wdth" 105;
+    font-weight: 700;
+    letter-spacing: -0.028em;
+    line-height: 1;
+  }
+
+  /* Display type below about 3rem: same voice as .display, with room to breathe. */
+  .heading {
+    font-family: var(--font-ui);
+    font-variation-settings: "opsz" 48, "wdth" 100;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.08;
+  }
+
+  .reading {
+    font-family: var(--font-reading);
+    line-height: 1.62;
+    max-width: 66ch;
+  }
+
+  .hairline {
+    background-image: linear-gradient(var(--line), var(--line));
+    background-size: 100% 1px;
+    background-repeat: no-repeat;
+    background-position: bottom;
+  }
+
+  .scroll-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  .scroll-thin::-webkit-scrollbar-thumb {
+    background: var(--line);
+    border-radius: 8px;
+  }
+}
+
+/* One authored moment: a resolved element settles up into place. */
+@keyframes settle-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.settle {
+  animation: settle-in 320ms var(--ease-out-expo) both;
+}
+
+/* The caret on text that is still being written. */
+@keyframes caret-blink {
+  0%,
+  45% {
+    opacity: 1;
+  }
+  55%,
+  100% {
+    opacity: 0;
+  }
+}
+
+.writing::after {
+  content: "";
+  display: inline-block;
+  width: 2px;
+  height: 1.05em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: var(--accent);
+  animation: caret-blink 1s steps(1) infinite;
+}
+
+@keyframes pulse-live {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+.pulse-live {
+  animation: pulse-live 1.4s ease-in-out infinite;
+}
+
+@keyframes strip-rise {
+  from {
+    transform: scaleY(0.08);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+
+.strip-bar {
+  transform-origin: bottom;
+  animation: strip-rise 620ms var(--ease-out-expo) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .settle,
+  .strip-bar {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .writing::after {
+    animation: none !important;
+  }
+}

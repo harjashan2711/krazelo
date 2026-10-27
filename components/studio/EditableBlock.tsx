@@ -1,0 +1,247 @@
+"use client";
+
+import { Check, Copy, Redo2, Undo2, Wand2 } from "lucide-react";
+import { useLayoutEffect, useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { findBannedPhrases } from "@/lib/verification";
+import { cn } from "@/lib/utils";
+
+const REFINE_CHIPS = ["Shorter", "Punchier", "More contrarian", "More concrete"] as const;
+const DE_AI = "Remove any stock AI phrasing and say the specific thing instead, keeping every fact";
+
+export function AutoTextarea({
+  value,
+  onChange,
+  className,
+  minRows = 2,
+  readOnly,
+  label,
+  onKeyDown,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  className?: string;
+  minRows?: number;
+  readOnly?: boolean;
+  label: string;
+  onKeyDown?: React.KeyboardEventHandler<HTMLTextAreaElement>;
+}) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+
+  // Grow with the text. Layout effect so the height settles before paint.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.style.height = "auto";
+    el.style.height = `${Math.max(el.scrollHeight, minRows * 24)}px`;
+  }, [value, minRows]);
+
+  return (
+    <textarea
+      ref={ref}
+      aria-label={label}
+      value={value}
+      rows={minRows}
+      readOnly={readOnly}
+      onChange={(e) => onChange(e.target.value)}
+      onKeyDown={onKeyDown}
+      className={className}
+    />
+  );
+}
+
+interface EditableBlockProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  /** Which prompt the rewrite uses: short-form X or long-form. */
+  kind: "x" | "linkedin";
+  voiceSample: string;
+  /** Text is still arriving from the model. */
+  writing?: boolean;
+  header?: React.ReactNode;
+  meter?: React.ReactNode;
+  textClassName?: string;
+  minRows?: number;
+  onCopied: (label: string) => void;
+}
+
+/** A piece of text the user can edit, rewrite with AI, undo, and copy. */
+export function EditableBlock({
+  label,
+  value,
+  onChange,
+  kind,
+  voiceSample,
+  writing = false,
+  header,
+  meter,
+  textClassName,
+  minRows = 2,
+  onCopied,
+}: EditableBlockProps) {
+  const [refineOpen, setRefineOpen] = useState(false);
+  const [custom, setCustom] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const [copied, setCopied] = useState(false);
+  // Undo history covers AI rewrites; typing keeps the browser's own undo.
+  const [history, setHistory] = useState<{ undo: string[]; redo: string[] }>({ undo: [], redo: [] });
+
+  const flags = writing ? [] : findBannedPhrases(value);
+
+  const rewrite = async (instruction: string) => {
+    if (!instruction.trim() || !value.trim()) return;
+    setBusy(true);
+    setError("");
+    try {
+      const res = await fetch("/api/refine", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ kind, text: value, instruction, voiceSample }),
+      });
+      const data = (await res.json()) as { text?: string; error?: string };
+      if (!res.ok || !data.text) throw new Error(data.error || "Couldn't rewrite this. Try again.");
+      setHistory((h) => ({ undo: [...h.undo.slice(-15), value], redo: [] }));
+      onChange(data.text);
+      setRefineOpen(false);
+      setCustom("");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't rewrite this. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const stepBack = () => {
+    const target = history.undo[history.undo.length - 1];
+    if (target === undefined) return;
+    setHistory({ undo: history.undo.slice(0, -1), redo: [...history.redo, value] });
+    onChange(target);
+  };
+
+  const stepForward = () => {
+    const target = history.redo[history.redo.length - 1];
+    if (target === undefined) return;
+    setHistory({ undo: [...history.undo, value], redo: history.redo.slice(0, -1) });
+    onChange(target);
+  };
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      onCopied(label);
+      setTimeout(() => setCopied(false), 1600);
+    } catch {
+      setError("Couldn't reach the clipboard. Select the text and copy it manually.");
+    }
+  };
+
+  return (
+    <div className="rounded-[var(--radius-surface)] border bg-surface">
+      <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 pt-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 whitespace-nowrap text-sm">{header}</div>
+        <div className="-mr-1.5 ml-auto flex items-center gap-0.5">
+          <Button
+            variant="quiet"
+            size="icon-sm"
+            aria-label={`Undo rewrite of ${label}`}
+            disabled={history.undo.length === 0 || busy}
+            onClick={stepBack}
+          >
+            <Undo2 />
+          </Button>
+          <Button
+            variant="quiet"
+            size="icon-sm"
+            aria-label={`Redo rewrite of ${label}`}
+            disabled={history.redo.length === 0 || busy}
+            onClick={stepForward}
+          >
+            <Redo2 />
+          </Button>
+          <Button
+            variant="quiet"
+            size="sm"
+            aria-expanded={refineOpen}
+            disabled={writing || !value.trim()}
+            onClick={() => setRefineOpen((v) => !v)}
+          >
+            <Wand2 /> <span className="max-sm:sr-only">Refine</span>
+          </Button>
+          <Button variant="quiet" size="sm" disabled={!value.trim()} onClick={copy}>
+            {copied ? <Check className="text-ok" /> : <Copy />} <span className="max-sm:sr-only">{copied ? "Copied" : "Copy"}</span>
+          </Button>
+        </div>
+      </div>
+
+      <div className="px-4 pb-3 pt-1">
+        <AutoTextarea
+          label={label}
+          value={value}
+          onChange={onChange}
+          readOnly={writing}
+          minRows={minRows}
+          className={cn(
+            "block w-full resize-none rounded-[var(--radius-control)] bg-transparent py-1.5 leading-relaxed outline-offset-4",
+            writing && "writing",
+            textClassName
+          )}
+        />
+        {meter && <div className="mt-1 flex justify-end">{meter}</div>}
+      </div>
+
+      {flags.length > 0 && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t bg-warn-soft px-4 py-2 text-sm text-warn">
+          <span>Sounds machine-made: {flags.join(", ")}.</span>
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => rewrite(DE_AI)}
+            className="font-medium underline underline-offset-4 hover:no-underline disabled:opacity-50"
+          >
+            {busy ? "Rewriting…" : "Rewrite it"}
+          </button>
+        </div>
+      )}
+
+      {refineOpen && (
+        <div className="space-y-2 border-t px-4 py-3">
+          <div className="flex flex-wrap gap-1.5">
+            {REFINE_CHIPS.map((chip) => (
+              <Button key={chip} variant="outline" size="sm" disabled={busy} onClick={() => rewrite(`Make it ${chip.toLowerCase()}`)}>
+                {chip}
+              </Button>
+            ))}
+          </div>
+          <form
+            className="flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void rewrite(custom);
+            }}
+          >
+            <input
+              value={custom}
+              onChange={(e) => setCustom(e.target.value)}
+              maxLength={300}
+              placeholder="Or say what to change, e.g. open with the number"
+              aria-label={`Custom rewrite instruction for ${label}`}
+              className="h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border bg-paper px-3 text-sm placeholder:text-muted focus:border-accent"
+            />
+            <Button type="submit" variant="ink" disabled={busy || !custom.trim()}>
+              {busy ? "Rewriting…" : "Rewrite"}
+            </Button>
+          </form>
+        </div>
+      )}
+
+      {error && (
+        <p role="alert" className="border-t px-4 py-2 text-sm text-live">
+          {error}
+        </p>
+      )}
+    </div>
+  );
+}
