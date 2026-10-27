@@ -9,6 +9,8 @@ import type {
   ThreadPost,
 } from "../types";
 import { snapToSegment, verifyQuote } from "../verification";
+import { explainFailure } from "./errors";
+import { normalizeNumbers } from "./normalize";
 import {
   fastThinking,
   markModelFailure,
@@ -86,16 +88,16 @@ function toPayload(
   switch (section) {
     case "hooks":
       return {
-        thesis: raw.thesis?.trim() ?? "",
+        thesis: normalizeNumbers(raw.thesis?.trim() ?? ""),
         hooks: (raw.hooks ?? [])
           .filter((h): h is { angle?: string; hook?: string } => Boolean(h?.hook))
-          .map((h) => ({ angle: h.angle ?? "Direct", hook: (h.hook ?? "").trim() })),
+          .map((h) => ({ angle: h.angle ?? "Direct", hook: normalizeNumbers((h.hook ?? "").trim()) })),
       };
 
     case "thread": {
       const posts: ThreadPost[] = [];
       for (const p of raw.posts ?? []) {
-        const text = stripThreadNumbering(p?.text ?? "");
+        const text = normalizeNumbers(stripThreadNumbering(p?.text ?? ""));
         if (!text) continue;
         posts.push({
           text,
@@ -107,7 +109,7 @@ function toPayload(
     }
 
     case "linkedin":
-      return (raw.post ?? "").trim();
+      return normalizeNumbers((raw.post ?? "").trim());
 
     case "clips": {
       const clips: ClipMoment[] = [];
@@ -118,7 +120,7 @@ function toPayload(
         clips.push({
           startSec,
           timestamp: formatTimecode(startSec),
-          headline: c?.headline?.trim() || "Key moment",
+          headline: normalizeNumbers(c?.headline?.trim() || "Key moment"),
           quote,
           // Quotes are only checked once complete; a half-streamed quote would read as a false alarm.
           verification: final ? verifyQuote(quote, ctx.corpus) : "Paraphrased",
@@ -134,9 +136,7 @@ function toPayload(
         .filter((t): t is string => Boolean(t?.trim()))
         .map((t) => `- ${t.trim()}`)
         .join("\n");
-      return [subject ? `Subject: ${subject}` : "", body ?? "", bullets]
-        .filter(Boolean)
-        .join("\n\n");
+      return normalizeNumbers([subject ? `Subject: ${subject}` : "", body ?? "", bullets].filter(Boolean).join("\n\n"));
     }
   }
 }
@@ -178,7 +178,8 @@ async function runSection(section: SectionId, ctx: Context): Promise<number> {
   const controllers = chain.map(() => new AbortController());
 
   let winner = -1;
-  let lastError: unknown = new Error("No model produced output.");
+  // Every failure is kept: the first model's "daily quota" is more useful than the fallback's timeout.
+  const failures: string[] = [];
 
   async function attempt(idx: number): Promise<boolean> {
     const modelId = chain[idx];
@@ -260,12 +261,10 @@ async function runSection(section: SectionId, ctx: Context): Promise<number> {
       const cancelled = own.signal.aborted && !timedOut;
       if (!cancelled && !ctx.signal?.aborted) {
         markModelFailure(modelId);
-        lastError = streamError ?? err;
-        console.warn(
-          `[ScriptMatrix] ${section} failed on ${modelId}${timedOut ? " (no output in time)" : ""}: ${
-            lastError instanceof Error ? lastError.message : String(lastError)
-          }`
-        );
+        const reason = streamError ?? err;
+        const message = reason instanceof Error ? reason.message : String(reason);
+        failures.push(message);
+        console.warn(`[ScriptMatrix] ${section} failed on ${modelId}${timedOut ? " (no output in time)" : ""}: ${message}`);
       }
       if (winner === idx) winner = -1;
       return false;
@@ -312,24 +311,11 @@ async function runSection(section: SectionId, ctx: Context): Promise<number> {
     ctx.emit({
       type: "section-error",
       section,
-      error:
-        lastError instanceof Error
-          ? friendlyModelError(lastError.message)
-          : "This section could not be generated.",
+      error: explainFailure(failures),
     });
   }
   return Date.now() - started;
 }
-function friendlyModelError(message: string): string {
-  if (/quota|rate|429|exhausted/i.test(message)) {
-    return "The AI service is busy right now. Try this section again in a minute.";
-  }
-  if (/api key|permission|unauthor|403|401/i.test(message)) {
-    return "The AI service rejected the API key. Check GOOGLE_GENERATIVE_AI_API_KEY.";
-  }
-  return "This section could not be generated. Try again.";
-}
-
 export interface GenerateOptions {
   source: Source;
   voice: VoiceSettings;

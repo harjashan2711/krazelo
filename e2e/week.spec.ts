@@ -179,3 +179,32 @@ test.describe("first visit", () => {
     await expect(page.getByText("First time? Paste a link")).toHaveCount(0);
   });
 });
+
+test.describe("share links", () => {
+  test("a shared link opens a read-only copy in a browser that has never seen the work", async ({ page, context, browser }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await page.goto("/studio");
+    await page.getByRole("button", { name: "Load the sample output" }).click();
+    await page.getByRole("button", { name: "Copy a link to share these posts" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Link copied" })).toBeVisible();
+
+    const link = await page.evaluate(() => navigator.clipboard.readText());
+    expect(link).toContain("/share#");
+
+    // A brand-new session has no saved history, so everything it shows must have come from the link.
+    const stranger = await browser.newContext();
+    const viewer = await stranger.newPage();
+    await viewer.goto(link);
+    await expect(viewer.getByText("Shared with you")).toBeVisible();
+    await expect(viewer.getByRole("heading", { level: 1 })).toHaveText("Why our onboarding went from 14 days to 3");
+    await expect(viewer.locator("article[aria-label^='Post ']")).toHaveCount(7);
+    await expect(viewer.getByRole("link", { name: "Try ScriptMatrix" })).toHaveAttribute("href", "/studio");
+    await stranger.close();
+  });
+
+  test("a link that was cut short says so instead of showing nothing", async ({ page }) => {
+    await page.goto("/share#this-is-not-a-real-payload");
+    await expect(page.getByRole("heading", { name: "This link doesn't open" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Make your own" })).toBeVisible();
+  });
+});

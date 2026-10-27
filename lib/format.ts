@@ -39,37 +39,52 @@ export function threadForCopy(campaign: Campaign, numbered: boolean): string {
     .join("\n\n");
 }
 
+const hasVideoId = (c: Campaign) => /^[A-Za-z0-9_-]{11}$/.test(c.videoId);
+
+/** A link that opens the source video at a given second, or the plain timecode when there is no video. */
+function momentLink(campaign: Campaign, sec: number): string {
+  const code = formatTimecode(sec);
+  return hasVideoId(campaign) ? `[${code}](https://youtu.be/${campaign.videoId}?t=${Math.floor(sec)})` : code;
+}
+
+/**
+ * Everything in one tidy document: the thread, the LinkedIn post, the newsletter, the clips and the
+ * hooks, each with a link back to the second it came from. It is what Copy all and Download write.
+ */
 export function campaignToMarkdown(campaign: Campaign, numbered = true): string {
-  const hooks = campaign.hooks.map((h) => `- **${h.angle}:** ${h.hook}`).join("\n");
-  const clips = campaign.clips
-    .map(
-      (c) =>
-        `- [${c.timestamp}] **${c.headline}** (${c.verification}): "${c.quote}"`
-    )
-    .join("\n");
-  return `# ${campaign.videoTitle}
-Source: ${campaign.youtubeUrl || "Pasted transcript"}
-Creator: ${campaign.videoAuthor}
-Voice: ${campaign.tone}
+  const total = campaign.thread.length;
+  const byline = [campaign.videoAuthor, campaign.youtubeUrl ? `[Watch the source](${campaign.youtubeUrl})` : "Pasted transcript"]
+    .filter(Boolean)
+    .join(" \u00B7 ");
 
-## Core thesis
-${campaign.thesis}
+  const parts: string[] = [`# ${campaign.videoTitle || "Posts"}`, byline];
+  if (campaign.thesis.trim()) parts.push(`> ${campaign.thesis.trim()}`);
 
-## X thread
-${threadForCopy(campaign, numbered)}
+  if (total > 0) {
+    const posts = campaign.thread.map((p, i) => {
+      const label = numbered && total > 1 ? `**${i + 1}/${total}**\n\n` : "";
+      const cite = typeof p.sourceSec === "number" ? `\n\n*Said at ${momentLink(campaign, p.sourceSec)}*` : "";
+      return `${label}${p.text}${cite}`;
+    });
+    parts.push(`## X thread\n\n${posts.join("\n\n---\n\n")}`);
+  }
 
-## LinkedIn essay
-${campaign.linkedin}
+  if (campaign.linkedin.trim()) parts.push(`## LinkedIn post\n\n${campaign.linkedin.trim()}`);
+  if (campaign.newsletter.trim()) parts.push(`## Newsletter\n\n${campaign.newsletter.trim()}`);
 
-## Clip moments
-${clips}
+  if (campaign.clips.length > 0) {
+    const clips = campaign.clips.map(
+      (c) => `> \u201C${c.quote}\u201D\n>\n> **${c.headline}** \u00B7 ${momentLink(campaign, c.startSec)} \u00B7 ${c.verification}`
+    );
+    parts.push(`## Clip moments\n\n${clips.join("\n\n")}`);
+  }
 
-## Opening hooks
-${hooks}
+  if (campaign.hooks.length > 0) {
+    parts.push(`## Opening hooks\n\n${campaign.hooks.map((h) => `- **${h.angle}:** ${h.hook}`).join("\n")}`);
+  }
 
-## Newsletter
-${campaign.newsletter}
-`;
+  parts.push(`---\n\n*Written with ScriptMatrix. Voice: ${campaign.tone}.*`);
+  return parts.join("\n\n") + "\n";
 }
 
 export function clipsToSrt(campaign: Campaign, clipLengthSec = 30): string {

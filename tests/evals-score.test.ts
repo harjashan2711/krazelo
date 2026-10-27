@@ -1,19 +1,38 @@
 import { describe, expect, it } from "vitest";
-import { aggregate, checkTargets, compareRuns, linkedinOpening, scoreTalk, type EvalOutput } from "@/evals/score";
+import {
+  aggregate,
+  checkTargets,
+  compareRuns,
+  countNumberIssues,
+  linkedinOpening,
+  newsletterBody,
+  scoreTalk,
+  type EvalOutput,
+} from "@/evals/score";
+
+const words = (n: number) => Array.from({ length: n }, (_, i) => `word${i}`).join(" ");
 
 const good = (): EvalOutput => ({
   thesis: "Setup is the product.",
   hooks: [{ angle: "Number", hook: "Fourteen days became three." }],
   thread: [
-    { text: "Fourteen days to a first report.", sourceSec: 22 },
-    { text: "Then we deleted the wizard.", sourceSec: 75 },
+    { text: "Our median customer waited 14 days for a first report. We called that normal for enterprise software. It was a choice we had never looked at.", sourceSec: 22 },
+    { text: "Then Dana in support pulled the tickets. Sixty percent were about the same three setup steps. We had been answering one question for a year, and nobody had counted.", sourceSec: 75 },
   ],
-  linkedin: "Our median customer waited 14 days.\nWe called that normal.\n\nThen we looked.",
+  linkedin: [
+    "Our median customer waited 14 days.",
+    "We called that normal.",
+    "Then Dana pulled the support tickets.",
+    "Sixty percent were about the same three setup steps.",
+    "So we deleted the setup wizard and loaded sample data into every new account.",
+    "Activation went from 19% to 44% in six weeks.",
+    "Which step in your product do you keep explaining instead of removing?",
+  ].join("\n\n"),
   clips: [
     { startSec: 301, timestamp: "5:01", headline: "What we got wrong", quote: "They want to see the result first.", verification: "Verified" },
     { startSec: 410, timestamp: "6:50", headline: "One email", quote: "The seven emails never cracked five.", verification: "Verified" },
   ],
-  newsletter: "Subject: The wizard we deleted\n\nBody.",
+  newsletter: `Subject: The wizard we deleted\n\n${words(70)}\n\n${words(70)}\n\n${words(40)}\n\n- Count the questions your support team answers twice.\n- Show the result before you ask for setup.\n- Measure time to first value.`,
 });
 
 const timings = { firstSectionMs: 3200, totalMs: 18000 };
@@ -28,6 +47,8 @@ describe("scoreTalk", () => {
     expect(s.bannedHits).toBe(0);
     expect(s.linkedinOpeningOk).toBe(true);
     expect(s.newsletterHasSubject).toBe(true);
+    expect(s.linkedinEngagementBait).toBe(false);
+    expect(s.numberFormatIssues).toBe(0);
   });
 
   it("counts a post that is over the limit only once it is numbered", () => {
@@ -65,6 +86,46 @@ describe("scoreTalk", () => {
   });
 });
 
+describe("craft measures", () => {
+  it("measures the hook and the average length of a thread", () => {
+    const s = scoreTalk(good(), timings);
+    expect(s.threadHookChars).toBe(good().thread[0].text.length);
+    expect(s.threadMeanChars).toBeGreaterThan(150);
+  });
+
+  it("counts LinkedIn paragraphs and finds the longest", () => {
+    const s = scoreTalk(good(), timings);
+    expect(s.linkedinParagraphs).toBe(7);
+    expect(s.linkedinLongestParagraph).toBe(77);
+    const wall = good();
+    wall.linkedin = "One long block. ".repeat(60);
+    expect(scoreTalk(wall, timings).linkedinParagraphs).toBe(1);
+  });
+
+  it("flags a generic engagement-bait closing but not a specific question", () => {
+    const bait = good();
+    bait.linkedin += "\n\nWhat do you think? Let me know in the comments.";
+    expect(scoreTalk(bait, timings).linkedinEngagementBait).toBe(true);
+    expect(scoreTalk(good(), timings).linkedinEngagementBait).toBe(false);
+  });
+
+  it("measures the newsletter body without the subject or bullets", () => {
+    const body = newsletterBody(good().newsletter);
+    expect(body).not.toContain("Subject");
+    expect(body).not.toContain("- Count");
+    const s = scoreTalk(good(), timings);
+    expect(s.newsletterWords).toBe(180);
+    expect(s.newsletterBodyParagraphs).toBe(3);
+  });
+
+  it("catches numbers written inconsistently, but not years or formatted amounts", () => {
+    expect(countNumberIssues("He raised 50000 dollars")).toBe(2);
+    expect(countNumberIssues("a 2 billion dollar company")).toBe(1);
+    expect(countNumberIssues("He raised $50,000 in 2019 and 15% more")).toBe(0);
+    expect(countNumberIssues("In 1984 and 2026")).toBe(0);
+  });
+});
+
 describe("independent re-check of Verified labels", () => {
   const source = "They want to see the result first. The seven emails never cracked five.";
 
@@ -93,6 +154,17 @@ describe("aggregate and targets", () => {
     expect(agg.clipVerifiedRate).toBe(1);
     expect(agg.medianTotalMs).toBe(20000);
     expect(checkTargets(agg).every((c) => c.ok)).toBe(true);
+  });
+
+  it("fails the craft targets for flat output", () => {
+    const flat = good();
+    flat.thread = flat.thread.map((p) => ({ ...p, text: "Short fact." }));
+    flat.linkedin = "A single dense paragraph. ".repeat(40);
+    flat.newsletter = "Subject: Summary\n\nOne short paragraph of about ten words only here.";
+    const failed = checkTargets(aggregate([scoreTalk(flat, timings)])).filter((c) => !c.ok).map((c) => c.name);
+    expect(failed.some((n) => n.startsWith("Threads whose posts carry real content"))).toBe(true);
+    expect(failed.some((n) => n.startsWith("LinkedIn posts built to skim"))).toBe(true);
+    expect(failed.some((n) => n.startsWith("Newsletters of 150 to 300 words"))).toBe(true);
   });
 
   it("fails the targets that a weak run misses", () => {

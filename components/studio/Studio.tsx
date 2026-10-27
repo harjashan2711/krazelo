@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertCircle, Check, Copy, Download, Keyboard, Plus, Square, Wand2 } from "lucide-react";
+import { AlertCircle, Check, Copy, Download, Keyboard, Link2, Plus, Square, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
@@ -16,6 +16,7 @@ import { campaignToMarkdown, slugify } from "@/lib/format";
 import { sampleCampaign } from "@/lib/mock-fixtures";
 import {
   clearHistory,
+  DEFAULT_PREFS,
   deleteCampaign,
   historyStore,
   migrateLegacyStorage,
@@ -24,6 +25,7 @@ import {
   updatePrefs,
   voicesStore,
 } from "@/lib/storage";
+import { encodeShare, MAX_LINK_CHARS, toShared } from "@/lib/share-link";
 import { extractVideoId } from "@/lib/transcript";
 import type { Campaign, SectionId } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -199,6 +201,18 @@ export function Studio({ initialId }: { initialId?: string }) {
   const copyAll = async () => {
     if (!campaign) return;
     notify((await copyToClipboard(campaignToMarkdown(campaign, prefs.numberedThread))) ? "Copied everything" : "Couldn't reach the clipboard");
+  };
+
+  // The posts travel inside the link, so nothing is stored anywhere and it works without an account.
+  const share = async () => {
+    if (!campaign) return;
+    const name = prefs.displayName === DEFAULT_PREFS.displayName ? "" : prefs.displayName.trim();
+    const link = `${window.location.origin}/share#${await encodeShare(toShared(campaign, name))}`;
+    if (link.length > MAX_LINK_CHARS) {
+      notify("That is too much to fit in a link. Use Download .md instead");
+      return;
+    }
+    notify((await copyToClipboard(link)) ? "Link copied. Anyone who has it can read these posts" : "Couldn't reach the clipboard");
   };
 
   const download = () => {
@@ -462,6 +476,9 @@ export function Studio({ initialId }: { initialId?: string }) {
           <div className="glass pointer-events-auto flex items-center gap-1.5 rounded-full border p-1.5 shadow-[var(--shadow-pop)]">
             <Button variant="outline" size="md" className="rounded-full" onClick={copyAll}>
               <Copy /> Copy all
+            </Button>
+            <Button variant="outline" size="md" className="rounded-full" onClick={() => void share()} aria-label="Copy a link to share these posts">
+              <Link2 /> <span className="max-sm:sr-only">Share</span>
             </Button>
             <Button variant="primary" size="md" className="rounded-full" onClick={download}>
               <Download /> Download .md

@@ -17,6 +17,7 @@ import {
   type EvalOutput,
   type TalkScore,
 } from "./score";
+import { DAILY_LIMIT_MESSAGE } from "@/lib/server/errors";
 import type { SectionId, SectionPayloads, StreamEvent } from "@/lib/types";
 
 const BASE = process.env.BASE ?? "http://localhost:3000";
@@ -96,9 +97,13 @@ const isBusy = (error?: string) => Boolean(error && /busy|too many requests|try 
 const RETRIES = 3;
 const RETRY_WAIT_MS = 45_000;
 
+// Once the day's allowance is spent the app falls back to a smaller model, so anything scored after
+// that point would describe the fallback, not the product. Nothing is scored from then on.
+let dailyLimitHit = false;
+
 async function generateWithRetry(transcript: string) {
   let attempt = await generate(transcript);
-  for (let n = 1; n <= RETRIES && isBusy(attempt.error); n++) {
+  for (let n = 1; n <= RETRIES && isBusy(attempt.error) && attempt.error !== DAILY_LIMIT_MESSAGE; n++) {
     console.log(`  provider busy (${attempt.error}); waiting ${RETRY_WAIT_MS / 1000}s, retry ${n}/${RETRIES}`);
     await wait(RETRY_WAIT_MS);
     attempt = await generate(transcript);
@@ -113,7 +118,12 @@ describe("golden set", () => {
       `${talk.id}: ${talk.style}`,
       async () => {
         const transcript = readFileSync(file, "utf8");
+        if (dailyLimitHit) throw new Error("Skipped: the daily AI limit was reached earlier in this run.");
         const { out, timings, error } = await generateWithRetry(transcript);
+        if (error === DAILY_LIMIT_MESSAGE) {
+          dailyLimitHit = true;
+          throw new Error(`${DAILY_LIMIT_MESSAGE} This talk was not scored.`);
+        }
         // The plain text with the [M:SS] markers removed, to re-check every Verified quote against.
         const sourceText = transcript.replace(/^\[[\d:]+\]\s*/gm, "");
         results.push({ talk, score: scoreTalk(out, timings, sourceText), error, output: out });
@@ -130,6 +140,11 @@ afterAll(() => {
   if (results.length === 0) {
     console.log("\nNo talks were run. Did you run `npm run evals:fetch`?");
     return;
+  }
+  if (dailyLimitHit) {
+    console.log(
+      "\nThe daily AI limit was reached during this run. Talks run after that point are not scored, and the targets below cover only the talks that finished before it. Run again after the limit resets, or with a paid key, before trusting this."
+    );
   }
   const scores = results.map((r) => r.score);
   const agg = aggregate(scores);

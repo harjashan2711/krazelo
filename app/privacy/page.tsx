@@ -41,6 +41,14 @@ export default function PrivacyPage() {
         not receive them. Clearing your browser data, or using the Clear all history button, removes them.
       </p>
 
+      <h2>Share links</h2>
+      <p>
+        The Share button builds a link that carries the posts inside the link itself, in the part after the # sign.
+        Browsers do not send that part to any server, so ScriptMatrix never receives or stores a shared set. Anyone who
+        has the link can read the posts, and a link cannot be taken back once it has been sent. The transcript is not
+        included.
+      </p>
+
       <h2>Accounts and payments</h2>
       <p>
         Accounts and paid plans are not open yet. When they open, this page will say what is stored on our servers, and
