@@ -22,6 +22,10 @@ No key yet? Set `SCRIPTMATRIX_MOCK=1` in `.env.local` to serve a canned sample a
 | `npm test` | Unit tests (Vitest) for parsing, timelines, quote verification and fixtures |
 | `npm run shots` | Screenshots of the studio (light, dark, mobile) into `.impeccable/review/` |
 | `npm run e2e` | Full browser run against the live API: landing form, studio, streamed posts |
+| `npm run evals:fetch` | Download the five golden-set talks into `evals/golden/` (git-ignored), once |
+| `npm run evals` | Run the golden set through the live generator and score it. `BASE=http://localhost:3100` to point at a server |
+| `npm run evals:accept` | Accept the latest eval run as `evals/baseline.json` |
+| `npx playwright test` | Browser tests with the AI mocked. Run them against a production build (`BASE=http://localhost:3100`); the dev server compiles on demand and makes parallel runs flaky |
 
 `npm run shots` and `npm run e2e` need `npx playwright install chromium` once, and a dev server on port 3000.
 

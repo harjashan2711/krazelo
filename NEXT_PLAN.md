@@ -1,5 +1,22 @@
 # ScriptMatrix: plan to a finished product
 
+## Progress (2026-10-27)
+
+| Phase | State |
+|---|---|
+| 1 A place to work | **Done**, except two items noted below |
+| 2 Quality evals | **Done**. Baseline accepted: every target met on two runs in a row |
+| 3 Accounts and billing | Waiting for you: follow `SETUP_ACCOUNTS.md`, then I test it end to end |
+| 4 Uploads | Waiting for a Groq key (also in `SETUP_ACCOUNTS.md`) |
+| 5 Formats, brand kit, sharing | Not started; needs nothing from you |
+| 6 Launch | Waiting for your hosting, domain and Gemini-tier decisions |
+
+**Phase 1 differences from the plan.** The `C` key to copy the focused post was dropped (there is no reliable notion of a focused post; `1` to `6`, `N`, `?` and Ctrl+K are in). Week-plan days move with up and down buttons rather than dragging, which also works from the keyboard. The design review with the `impeccable` and `taste-skill` reviewers has not been run; I reviewed the new screens myself at desktop and phone width in both themes instead.
+
+**What the evals found.** The first run scored 0/4 on quote verification for two talks. The cause was my own test data: the caption library had returned an Arabic track for one talk, so no English quote could match. The fetcher now requests English and refuses anything else. With correct inputs every target passed, and an independent re-check of all 20 "Verified" quotes against the full transcripts found none that were wrong. Free-tier Gemini was "busy" on some runs, so the runner waits and retries instead of scoring it as a quality failure.
+
+**A real race found and fixed along the way.** With two route files, changing the address while working could make the open work vanish. One route (`/studio/[[...id]]`) now serves both addresses and the address is re-asserted if the router rewrites it. 84 of 84 browser tests pass (28 tests, three runs) on a production build.
+
 Written 2026-10-27, after the redesign. Basis: the running site driven with Playwright (sample, a live YouTube run, a pasted-transcript run, reloads), the code, and a scan of comparable tools. Budget is still $0 until paying customers exist; every paid item below is marked.
 
 ## Where it stands
