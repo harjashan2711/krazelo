@@ -78,6 +78,7 @@ export function ArticlePanel(props: ExtraPanelProps) {
         writing={writing}
         minRows={18}
         avoid={avoid}
+        flagSection="article"
         textClassName="reading text-[1.05rem]"
         onCopied={onCopied}
         onChange={(v) => onEdit(setExtra("article", v))}
@@ -113,6 +114,7 @@ export function YoutubePanel(props: ExtraPanelProps) {
       <EditableBlock
         label="YouTube description"
         kind="linkedin"
+        flagSection="youtube"
         value={text}
         voiceSample={voiceSample}
         writing={writing}
@@ -162,6 +164,7 @@ export function CaptionsPanel(props: ExtraPanelProps) {
             <EditableBlock
               key={platform}
               label={`${CAPTION_LABELS[platform]} caption`}
+              flagSection="captions"
               kind={platform === "instagram" ? "linkedin" : "x"}
               value={value}
               voiceSample={voiceSample}

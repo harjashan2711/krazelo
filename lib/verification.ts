@@ -36,24 +36,77 @@ const normalize = (s: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
-/** Compare a quote the model claims is verbatim against the real transcript. */
+// How much of a quote must be the speaker's own words, in order, for it to be called their words.
+const VERIFIED_SHARE = 0.9;
+// Shorter than this, a near match proves little: a short quote has to match whole.
+const MIN_WORDS_FOR_NEAR_MATCH = 6;
+
+/** The longest stretch of the quote that appears unbroken in the transcript, in words. */
+function longestRun(quote: string[], corpus: string[]): number {
+  let best = 0;
+  let previous = new Array<number>(quote.length + 1).fill(0);
+  for (const word of corpus) {
+    const row = new Array<number>(quote.length + 1).fill(0);
+    for (let i = 1; i <= quote.length; i++) {
+      if (quote[i - 1] === word) {
+        row[i] = previous[i - 1] + 1;
+        if (row[i] > best) best = row[i];
+      }
+    }
+    previous = row;
+  }
+  return best;
+}
+
+/** Best word-for-word agreement between the quote and an equally long stretch of the transcript. */
+function bestAlignedShare(quote: string[], corpus: string[], positions: Map<string, number[]>): number {
+  let best = 0;
+  // Any of the first few words can anchor the stretch, so a changed first word does not hide a match.
+  for (let offset = 0; offset < Math.min(3, quote.length); offset++) {
+    for (const at of positions.get(quote[offset]) ?? []) {
+      const start = at - offset;
+      if (start < 0 || start + quote.length > corpus.length) continue;
+      let same = 0;
+      for (let i = 0; i < quote.length; i++) if (corpus[start + i] === quote[i]) same++;
+      if (same > best) best = same;
+    }
+  }
+  return best / quote.length;
+}
+
+/**
+ * Compare a quote the model claims is verbatim against the real transcript. "Verified" means nearly
+ * all of it is the speaker's words in order; a quote with one real sentence and an invented tail is
+ * only "Paraphrased".
+ */
 export function verifyQuote(quote: string, transcript: string): Verification {
   const normQuote = normalize(quote);
   const normCorpus = normalize(transcript);
   if (!normQuote || !normCorpus) return "Not found";
   if (normCorpus.includes(normQuote)) return "Verified";
 
-  // A 5-word run found verbatim counts as a near-exact match. The run must be
-  // contiguous in the quote, so short words are kept here.
   const allWords = normQuote.split(" ");
-  for (let i = 0; i <= allWords.length - 5; i++) {
-    if (normCorpus.includes(allWords.slice(i, i + 5).join(" "))) return "Verified";
+  const corpusWords = normCorpus.split(" ");
+  const run = longestRun(allWords, corpusWords);
+
+  if (allWords.length >= MIN_WORDS_FOR_NEAR_MATCH) {
+    if (run / allWords.length >= VERIFIED_SHARE) return "Verified";
+    const positions = new Map<string, number[]>();
+    corpusWords.forEach((w, i) => {
+      const list = positions.get(w);
+      if (list) list.push(i);
+      else positions.set(w, [i]);
+    });
+    if (bestAlignedShare(allWords, corpusWords, positions) >= VERIFIED_SHARE) return "Verified";
   }
+
+  // A real five-word run is still evidence the speaker said something like this.
+  if (run >= 5) return "Paraphrased";
 
   const words = allWords.filter((w) => w.length > 2);
   if (words.length === 0) return "Not found";
 
-  const corpus = new Set(normCorpus.split(" "));
+  const corpus = new Set(corpusWords);
   const overlap = words.filter((w) => corpus.has(w)).length / words.length;
   return overlap >= 0.62 ? "Paraphrased" : "Not found";
 }

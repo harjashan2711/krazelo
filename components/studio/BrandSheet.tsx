@@ -43,6 +43,21 @@ export function BrandSheet({ open, onOpenChange }: { open: boolean; onOpenChange
             />
           </Field>
 
+          <Field
+            label="Your channel"
+            htmlFor={`${id}-channel`}
+            hint="The YouTube channel you publish on. Videos from it are written in the first person; anyone else's are written as commentary."
+          >
+            <input
+              id={`${id}-channel`}
+              className={field}
+              value={prefs.brandChannel}
+              maxLength={80}
+              placeholder="Dana Reyes Talks"
+              onChange={(e) => updatePrefs({ brandChannel: e.target.value })}
+            />
+          </Field>
+
           <Field label="Handle" htmlFor={`${id}-handle`} hint="Without the @. Letters, numbers and underscores.">
             <input
               id={`${id}-handle`}

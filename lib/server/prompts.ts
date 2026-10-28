@@ -1,5 +1,5 @@
 import { z } from "zod";
-import type { FormatId } from "../types";
+import type { FormatId, Perspective } from "../types";
 
 /** Settings that shape every section of one generation. */
 export interface VoiceSettings {
@@ -11,6 +11,45 @@ export interface VoiceSettings {
   avoidWords: string[];
   /** A closing line for the newsletter, used word for word. Empty for none. */
   signOff: string;
+  /** Whose video this is. Absent means the writer's own. */
+  perspective?: Perspective;
+  /** The speaker's name when the video is someone else's. Empty when not known. */
+  speaker?: string;
+}
+
+/** Whose name the posts go out under. The first thing the model reads, so it has to agree with the voice rules. */
+function publishedAs(voice: VoiceSettings): string {
+  if (voice.perspective !== "other") return "Your posts are published under the speaker's name.";
+  const who = voice.speaker?.trim();
+  return `The posts go out under the name of the person sharing ${who ? `${who}'s` : "someone else's"} talk, not under the speaker's name. The speaker's words and stories stay the speaker's.`;
+}
+
+/** Tones that ask for the first person ("Founder Field Notes (First-Person)"). */
+const asksForFirstPerson = (tone: string) => /first-person/i.test(tone);
+
+/** The part of the system prompt that says who is speaking, which changes with whose video it is. */
+function whoseVoice(voice: VoiceSettings): string {
+  if (voice.perspective !== "other") {
+    return `WHOSE VOICE
+- Write as the speaker, in the first person, for every format. Claim only the experiences, opinions and numbers the speaker states about themselves.
+- When the speaker tells someone else's story (a company, an experiment, a historical figure), tell it in the third person and name the person.
+- Pick this once and keep it the same across the whole set.`;
+  }
+  const who = voice.speaker?.trim();
+  const name = who || "the speaker";
+  const intro = who
+    ? `This is ${who}'s video, shared by a different person. The speaker is ${who}.`
+    : `This is someone else's video, shared by a different person. Name the speaker as the title or the transcript introduces them; if they are never named, write "the speaker".`;
+  return `WHOSE VOICE
+- ${intro} Write attributed commentary: "${name} says…", "${name}'s point:…". Do not guess the speaker's pronouns; repeat the name or write "the speaker".
+- Never tell ${name}'s own experiences, family, clients, company or results in the first person (I, my, we, our). Their stories are theirs: attribute them, or quote their exact words.
+- Do not invent a personal story, result or opinion for the person posting. A short framing line is fine ("worth ten minutes"); a claimed experience is not.
+- Example. Not: "I rebuilt the pipeline in a weekend." Write: "${name} rebuilt the pipeline in a weekend." Not: "My mother said it was dreadful." Write: "${name} remembers a parent calling it dreadful."${
+    asksForFirstPerson(voice.tone)
+      ? `\n- The tone asks for the first person. Use it only for the sharer's own reactions to the talk ("I think", "what stayed with me"), never for what ${name} did, lived or said about themselves.`
+      : ""
+  }
+- Pick this once and keep it the same across the whole set.`;
 }
 
 // The system prompt and transcript block are byte-identical across all five sections of a
@@ -23,17 +62,21 @@ export function buildSystemPrompt(voice: VoiceSettings): string {
     ? "Use at most one deliberate emoji per item."
     : "Do not use emojis.";
 
-  return `You are ScriptMatrix, a ghostwriter who turns a spoken transcript into posts people actually want to read. Your posts are published under the speaker's name.
+  return `You are ScriptMatrix, a ghostwriter who turns a spoken transcript into posts people actually want to read. ${publishedAs(voice)}
 
 GROUNDING
 - Use only what is in the transcript. Never invent names, numbers, quotes, or events.
 - Every claim should point at a concrete name, number, example or moment from the source.
 - Spoken language is messy; write the idea, not the stumbles.
+- Time markers such as [25s 0:25] only say where something was said. They are not facts about the video. Never write seconds, minutes or a timestamp in any post ("At 25 seconds…", "(0:25)"), and mention how long something took only when the speaker says so.
 
-WHOSE VOICE
-- Write as the speaker, in the first person, for every format. Claim only the experiences, opinions and numbers the speaker states about themselves.
-- When the speaker tells someone else's story (a company, an experiment, a historical figure), tell it in the third person and name the person.
-- Pick this once and keep it the same across the whole set.
+${whoseVoice(voice)}
+
+CLAIMS
+- Add no facts, studies, statistics, named experts or institutions that are not in the transcript. Write "research shows" or "studies show" only when the speaker cites research for that same point.
+- Do not say what the reader is doing, feeling or about to do right now, and do not generalise about people or brains unless the speaker did.
+- If you state a number of items ("seven habits"), list exactly that many in the same post, or do not state the number.
+- Keep names, brands and acronyms exactly as the transcript and the TERMS list write them.
 
 CRAFT
 - Find the tension before writing: what was the problem, what turned it, what is the lesson? Lead with the most surprising or useful thing, not with the order the talk happened in.
@@ -55,19 +98,24 @@ export function buildSourceBlock(
   title: string,
   author: string,
   transcript: string,
-  hasTiming: boolean
+  hasTiming: boolean,
+  /** The TERMS block from lib/terms.ts, or an empty string. */
+  terms = ""
 ): string {
   const timingNote = hasTiming
-    ? "Timestamps appear as [123s 2:03] markers. When asked for a second, use the integer before the 's'."
+    ? "Timestamps appear as [123s 2:03] markers. They are for the sourceSec and startSec fields only: when asked for a second, use the integer before the 's'. Never put a marker, or a time taken from one, in the text you write."
     : "This source has no timestamps.";
   return `SOURCE
 Title: ${title}
 Speaker/channel: ${author}
 ${timingNote}
 
-TRANSCRIPT
+${terms}TRANSCRIPT
 ${transcript}`;
 }
+
+/** The sections that place something in the video, and so are shown the time markers. The rest read plain text. */
+export const SECTIONS_WITH_TIMING: readonly FormatId[] = ["thread", "clips", "youtube"];
 
 // --- Schemas -----------------------------------------------------------------
 
@@ -87,8 +135,13 @@ export const hooksSchema = z.object({
     .describe("Five distinct opening hooks, each using a different angle."),
 });
 
+const angleField = z
+  .string()
+  .describe("One sentence: the single argument this piece makes, written before the piece. Never repeated in it.");
+
 export function threadSchema(timed: boolean) {
   return z.object({
+    angle: angleField,
     posts: z.array(
       z.object({
         text: z
@@ -105,6 +158,7 @@ export function threadSchema(timed: boolean) {
 }
 
 export const linkedinSchema = z.object({
+  angle: angleField,
   post: z
     .string()
     .describe("The complete LinkedIn post: 1,100 to 1,700 characters, short paragraphs separated by blank lines, none over 350 characters."),
@@ -125,6 +179,7 @@ export function clipsSchema(timed: boolean) {
 }
 
 export const newsletterSchema = z.object({
+  angle: angleField,
   subject: z.string().describe("Email subject line, under 55 characters, specific, no emoji."),
   body: z
     .string()
@@ -171,7 +226,8 @@ export const captionsSchema = z.object({
 
 // --- Section tasks -------------------------------------------------------------
 
-export function taskFor(section: FormatId, timed: boolean, signOff = ""): string {
+export function taskFor(section: FormatId, timed: boolean, signOff = "", perspective: Perspective = "own"): string {
+  const own = perspective === "own";
   switch (section) {
     case "hooks":
       return `Find the core thesis of this transcript and write five opening hooks for posts about it.
@@ -189,14 +245,15 @@ export function taskFor(section: FormatId, timed: boolean, signOff = ""): string
       return `Write one LinkedIn post of 1,100 to 1,700 characters, built to be skimmed on a phone.
 - The first two lines together are under 200 characters and carry the hook, so they land before LinkedIn's "...see more" cutoff.
 - Most paragraphs are one or two sentences. Use a one-sentence paragraph for each turn in the story. No paragraph is longer than 350 characters.
-- Shape: the hook, the situation, the turn, what changed (with a number from the transcript), then the lesson in one plain sentence.
+- First decide the one idea from the talk you would argue for, and write the post around it. Open with that opinion or a result, never with a definition. Do not write a list of definitions ("Term: it means…"); where the talk lists things, give each a line with what it costs the reader, and keep the count exact.
+- Shape: the hook, the situation, the turn, what changed (with a number from the transcript), then the takeaway as a stance in one plain sentence.
 - Close with a plain final line, or with one specific question about a detail from this talk that the reader can answer from their own work. Never "What do you think?", "Agree?" or a request to comment.`;
     case "clips":
       return `Pick the 4 strongest standalone moments for short video clips.${timed ? "\n- startSec is the integer second from the [123s] markers where the moment begins." : ""}
 - headline: a caption hook under 75 characters.
 - quote: one or two sentences copied EXACTLY from the transcript, word for word.`;
     case "article":
-      return `Write a blog article of 700 to 1,000 words from this talk, in the first person as the speaker.
+      return `Write a blog article of 700 to 1,000 words from this talk, ${own ? "in the first person as the speaker" : "as attributed commentary on the speaker's talk, never in the first person as the speaker"}.
 - title: specific, under 70 characters, with no subtitle after a colon.
 - body, in Markdown: open with a paragraph that states the tension or the surprising result. Then 3 to 5 sections, each under a ## heading that says something specific (never "Introduction" or "Conclusion"). Short paragraphs. Concrete names, numbers and scenes from the transcript.
 - Include exactly one pull quote as a Markdown block quote (a line that starts with "> "), copied word for word from the transcript.
@@ -213,10 +270,42 @@ export function taskFor(section: FormatId, timed: boolean, signOff = ""): string
 - Do not reuse the same sentence in more than one caption.`;
     case "newsletter":
       return `Write a newsletter dispatch the reader will finish.
-- subject: under 55 characters, specific, honest curiosity. No clickbait, no emoji.
-- body: 190 to 260 words in 3 or 4 short paragraphs separated by blank lines. Paragraph 1 opens on a concrete moment or claim from the talk. Paragraph 2 says what happened or what the speaker argued, with names and numbers. Paragraph 3 says why it matters to the reader. A final short paragraph gives one thing to try this week. Address the reader as "you".
+- subject: under 55 characters. It names the specific thing the reader gets (a number, a name or a tension), not a topic. No clickbait, no emoji.
+- body: 190 to 260 words in 3 or 4 short paragraphs separated by blank lines. ${own ? "Paragraph 1 is a personal intro in the writer's own voice: why this talk stuck, in one or two sentences." : "Paragraph 1 is a short intro on why this talk is worth the reader's time. Do not claim a personal story or result for the person sending it."} Paragraph 2 says what the speaker argued, with names and numbers. Paragraph 3 says why it matters to the reader. A final short paragraph offers one experiment to try this week, framed as "Try…" and never "you must" or "you should". Write it as a note to one reader, not an essay.
 - takeaways: exactly three bullets. Each is an action or a rule, starts with a verb, and does not repeat a sentence from the body.${signOff ? `\n- End the body with this sign-off on its own last line, exactly as written: "${signOff}"` : ""}`;
   }
+}
+
+/** Fix flagged sentences using only the passages of the transcript that bear on them. */
+export function groundPrompt(
+  kind: "x" | "linkedin",
+  text: string,
+  problems: Array<{ sentence: string; detail: string }>,
+  passages: string[],
+  voiceSample: string
+): string {
+  const lengthRule =
+    kind === "x"
+      ? "Keep it under 260 characters. Do not add numbering like 1/N."
+      : "Keep clean paragraph breaks and the same overall length.";
+  const voice = voiceSample.trim() ? `Match the rhythm of this voice sample where you rewrite:\n"""${voiceSample.trim()}"""\n` : "";
+  return `Fix the problems listed below in the text. The evidence is the transcript passages below, and nothing else.
+- Rewrite each flagged sentence so it says only what the passages support. If nothing in them supports it, remove the sentence.
+- For a count that does not match, list every item the passages name, and state the count the passages state.
+- If a problem says a sentence retells the speaker's own story as the poster's, rewrite it as attributed commentary: third person, naming the speaker or writing "the speaker", with the same facts.
+- Change nothing else: every other sentence, line break and list marker stays exactly as it is.
+- Add no fact, source, name or number that the passages do not contain.
+${lengthRule}
+${voice}Return only the full corrected text.
+
+PROBLEMS
+${problems.map((p, i) => `${i + 1}. "${p.sentence}" (${p.detail})`).join("\n")}
+
+TRANSCRIPT PASSAGES
+${passages.map((p) => `- ${p}`).join("\n")}
+
+TEXT
+${text}`;
 }
 
 export function refinePrompt(

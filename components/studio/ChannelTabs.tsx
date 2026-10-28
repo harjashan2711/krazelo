@@ -28,6 +28,7 @@ export function ChannelTabs({
   campaign,
   canAdd,
   onAddFormat,
+  flagCounts = {},
 }: {
   active: ChannelId;
   onChange: (id: ChannelId) => void;
@@ -37,6 +38,8 @@ export function ChannelTabs({
   /** Whether there is a source to write another format from. */
   canAdd: boolean;
   onAddFormat: (id: ExtraId) => void;
+  /** Lines in each tab that need a look. */
+  flagCounts?: Partial<Record<ChannelId, number>>;
 }) {
   const refs = useRef<Record<string, HTMLButtonElement | null>>({});
   const [menuOpen, setMenuOpen] = useState(false);
@@ -105,6 +108,14 @@ export function ChannelTabs({
               )}
             >
               {tab.label}
+              {(flagCounts[tab.id] ?? 0) > 0 && (
+                <span
+                  className="grid min-w-4 place-items-center rounded-full bg-warn-soft px-1 font-mono text-[0.7rem] leading-4 text-warn"
+                  aria-label={`${flagCounts[tab.id]} ${flagCounts[tab.id] === 1 ? "line needs" : "lines need"} a look`}
+                >
+                  {flagCounts[tab.id]}
+                </span>
+              )}
               {tab.status === "writing" && <span className="pulse-live size-1.5 rounded-full bg-accent" aria-label="writing" />}
               {tab.status === "waiting" && <span className="size-1.5 rounded-full bg-muted/50" aria-label="waiting" />}
               {tab.status === "error" && <span className="size-1.5 rounded-full bg-live" aria-label="failed" />}

@@ -197,3 +197,27 @@ export function extractVideoId(url: string): string | null {
   );
   return match && YT_ID.test(match[1]) ? match[1] : null;
 }
+
+const YT_HOST = /^(?:(?:www|m|music)\.)?youtube(?:-nocookie)?\.com$|^youtu\.be$/i;
+
+/**
+ * Turn whatever was typed or pasted into a video ID and a canonical link. A link without
+ * "https://", with "<…>" around it or with a tracking tail all work; a link on another host does not.
+ */
+export function normalizeYoutubeInput(raw: string): { videoId: string; url: string } | null {
+  const text = raw.trim().replace(/^<|>$/g, "").trim();
+  if (!text) return null;
+
+  let videoId: string | null = null;
+  if (YT_ID.test(text)) {
+    videoId = text;
+  } else {
+    try {
+      const parsed = new URL(/^[a-z][a-z0-9+.-]*:\/\//i.test(text) ? text : `https://${text}`);
+      if (YT_HOST.test(parsed.hostname)) videoId = extractVideoId(`${parsed.hostname}${parsed.pathname}${parsed.search}`);
+    } catch {
+      videoId = null;
+    }
+  }
+  return videoId ? { videoId, url: `https://www.youtube.com/watch?v=${videoId}` } : null;
+}

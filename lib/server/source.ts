@@ -95,7 +95,8 @@ async function transcribeWithGemini(
   videoId: string,
   signal?: AbortSignal
 ): Promise<TranscriptSegment[]> {
-  for (const id of modelChain("fast")) {
+  // Watching a video needs Gemini; other providers cannot take it.
+  for (const id of modelChain("fast").filter((m) => !m.startsWith("groq:"))) {
     try {
       const { text } = await generateText({
         model: modelFor(id),

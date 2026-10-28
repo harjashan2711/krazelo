@@ -40,6 +40,154 @@ test.describe("landing page", () => {
 });
 
 test.describe("studio", () => {
+  test("asks whose video it is, defaults to someone else's, and sends the choice", async ({ page }) => {
+    const requests: Array<{ perspective?: string; perspectiveSource?: string }> = [];
+    await mockGenerate(page, requests);
+    await page.goto("/studio");
+    await page.getByLabel("YouTube link").fill("youtu.be/dQw4w9WgXcQ");
+
+    const chip = page.getByRole("button", { name: /Whose video: Auto, Someone else's/ });
+    await expect(chip).toBeVisible();
+    await page.getByRole("button", { name: "Write my posts" }).click();
+    await expect(page.getByRole("textbox", { name: "Post 1" })).toBeVisible();
+    expect(requests[0]).toMatchObject({ perspective: "other" });
+
+    // Choosing "my own video" is the person's call, and is sent as such.
+    await page.getByRole("button", { name: "New video" }).click();
+    await page.getByLabel("YouTube link").fill("youtu.be/dQw4w9WgXcQ");
+    await page.getByRole("button", { name: /Whose video/ }).click();
+    await page.getByRole("menuitemradio", { name: /My own video/ }).click();
+    await page.getByRole("button", { name: "Write my posts" }).click();
+    await expect(page.getByRole("textbox", { name: "Post 1" })).toBeVisible();
+    expect(requests[1]).toMatchObject({ perspective: "own" });
+  });
+
+  test("a pasted transcript starts as someone else's, and Mine can be chosen", async ({ page }) => {
+    const requests: Array<{ perspective?: string; perspectiveSource?: string }> = [];
+    await mockGenerate(page, requests);
+    await page.goto("/studio?mode=paste");
+    await page.getByLabel("Transcript").fill("[0:00] I started writing the solution in plain English. [0:25] Then I tried breaking things on purpose.");
+    await expect(page.getByRole("button", { name: /Whose video: Auto, Someone else's/ })).toBeVisible();
+    await page.getByRole("button", { name: "Write my posts" }).click();
+    await expect(page.getByRole("textbox", { name: "Post 1" })).toBeVisible();
+    expect(requests[0]).toMatchObject({ perspective: "other", perspectiveSource: "auto" });
+
+    await page.getByRole("button", { name: "New video" }).click();
+    await page.getByRole("button", { name: "Paste a transcript instead" }).click();
+    await page.getByLabel("Transcript").fill("[0:00] Another transcript that is mine, about humming at red lights every morning.");
+    await page.getByRole("button", { name: /Whose video/ }).click();
+    await page.getByRole("menuitemradio", { name: /My own video/ }).click();
+    await page.getByRole("button", { name: "Write my posts" }).click();
+    await expect(page.getByRole("textbox", { name: "Post 1" })).toBeVisible();
+    expect(requests[1]).toMatchObject({ perspective: "own", perspectiveSource: "user" });
+  });
+
+  test("flags a line the talk does not back, and lets the person keep it", async ({ page }) => {
+    await page.route("**/api/source", (route) => route.fulfill({ json: { ready: true } }));
+    const sentence = SAMPLE_THREAD[0].text;
+    await page.route("**/api/generate", (route) => {
+      const events = [
+        { type: "meta", meta: { sourceId: "yt:t", videoId: "dQw4w9WgXcQ", videoTitle: "A talk", videoAuthor: "Chan", origin: "captions", hasTiming: false, usedShowNotesOnly: false, wordCount: 10, transcript: [] } },
+        { type: "section", section: "thread", data: SAMPLE_THREAD, final: true },
+        {
+          type: "flags",
+          kind: "claim",
+          sections: ["thread"],
+          flags: [{ kind: "claim", section: "thread", index: 0, sentence, reason: "authority", detail: "The speaker cited research for a different point, not this one.", severity: "high" }],
+        },
+        { type: "done", timings: { total: 1000 } },
+      ];
+      return route.fulfill({ status: 200, contentType: "application/x-ndjson", body: events.map((e) => JSON.stringify(e)).join("\n") + "\n" });
+    });
+    await page.goto("/studio");
+    await page.getByLabel("YouTube link").fill("youtu.be/dQw4w9WgXcQ");
+    await page.getByRole("button", { name: "Write my posts" }).click();
+
+    const summary = page.getByRole("status").filter({ hasText: "need a look" }).or(page.getByRole("status").filter({ hasText: "needs a look" }));
+    await expect(summary).toContainText("1 line needs a look: Thread 1");
+    await expect(page.getByRole("tab", { name: /X thread/ })).toContainText("1");
+    await expect(page.getByText("Source not in the talk.")).toBeVisible();
+
+    await page.getByRole("button", { name: "Keep it" }).click();
+    await expect(summary).toBeHidden();
+    await expect(page.getByText("Source not in the talk.")).toBeHidden();
+  });
+
+  test("rewrites a flagged line from the transcript, sending the transcript id", async ({ page }) => {
+    await page.route("**/api/source", (route) => route.fulfill({ json: { ready: true } }));
+    const sentence = SAMPLE_THREAD[0].text;
+    await page.route("**/api/generate", (route) => {
+      const events = [
+        { type: "meta", meta: { sourceId: "yt:t", videoId: "dQw4w9WgXcQ", videoTitle: "A talk", videoAuthor: "Chan", origin: "captions", hasTiming: false, usedShowNotesOnly: false, wordCount: 10, transcript: [] } },
+        { type: "section", section: "thread", data: SAMPLE_THREAD, final: true },
+        { type: "flags", kind: "claim", sections: ["thread"], flags: [{ kind: "claim", section: "thread", index: 0, sentence, reason: "number", detail: "No figure like this in the talk.", severity: "high" }] },
+        { type: "done", timings: { total: 1000 } },
+      ];
+      return route.fulfill({ status: 200, contentType: "application/x-ndjson", body: events.map((e) => JSON.stringify(e)).join("\n") + "\n" });
+    });
+    let refine: { ground?: { sourceId: string; problems: Array<{ sentence: string }> } } | undefined;
+    await page.route("**/api/refine", (route) => {
+      refine = route.request().postDataJSON();
+      return route.fulfill({ json: { text: "A cleaner first post." } });
+    });
+    await page.goto("/studio");
+    await page.getByLabel("YouTube link").fill("youtu.be/dQw4w9WgXcQ");
+    await page.getByRole("button", { name: "Write my posts" }).click();
+
+    await page.getByRole("button", { name: "Rewrite from transcript" }).click();
+    await expect(page.getByRole("textbox", { name: "Post 1" })).toHaveValue("A cleaner first post.");
+    expect(refine?.ground?.sourceId).toBe("yt:t");
+    expect(refine?.ground?.problems[0].sentence).toBe(sentence);
+    // The new text no longer contains the flagged sentence, so the flag is gone.
+    await expect(page.getByText("Number not in the talk.")).toBeHidden();
+  });
+
+  test("a spent daily allowance is explained, with the sample to look at meanwhile", async ({ page }) => {
+    await page.route("**/api/source", (route) => route.fulfill({ json: { ready: false } }));
+    await page.route("**/api/generate", (route) =>
+      route.fulfill({
+        status: 503,
+        json: { error: "ScriptMatrix has reached its daily AI limit. It resets within 24 hours, so please try again then.", code: "daily-limit", action: "sample" },
+      })
+    );
+    await page.goto("/studio");
+    await page.getByLabel("YouTube link").fill("youtu.be/dQw4w9WgXcQ");
+    await page.getByRole("button", { name: "Write my posts" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "daily AI limit" })).toBeVisible();
+    await expect(page.getByLabel("YouTube link")).toHaveValue(/dQw4w9WgXcQ/);
+    await page.getByRole("button", { name: "Look at the sample output" }).click();
+    await expect(page.getByRole("textbox", { name: "Post 1" })).toBeVisible();
+  });
+
+  test("says so when a lighter model wrote a section", async ({ page }) => {
+    await page.route("**/api/source", (route) => route.fulfill({ json: { ready: true } }));
+    await page.route("**/api/generate", (route) => {
+      const events = [
+        { type: "meta", meta: { sourceId: "yt:t", videoId: "dQw4w9WgXcQ", videoTitle: "A talk", videoAuthor: "Chan", origin: "captions", hasTiming: false, usedShowNotesOnly: false, wordCount: 10, transcript: [] } },
+        { type: "section", section: "thread", data: SAMPLE_THREAD, final: true },
+        { type: "notice", code: "lighter-model", sections: ["thread"], reason: "daily-limit" },
+        { type: "done", timings: { total: 1000 } },
+      ];
+      return route.fulfill({ status: 200, contentType: "application/x-ndjson", body: events.map((e) => JSON.stringify(e)).join("\n") + "\n" });
+    });
+    await page.goto("/studio");
+    await page.getByLabel("YouTube link").fill("youtu.be/dQw4w9WgXcQ");
+    await page.getByRole("button", { name: "Write my posts" }).click();
+    const banner = page.getByRole("status").filter({ hasText: "lighter one" });
+    await expect(banner).toContainText("the X thread");
+    await banner.getByRole("button", { name: "Dismiss" }).click();
+    await expect(banner).toBeHidden();
+  });
+
+  test("accepts a link typed without https://", async ({ page }) => {
+    await mockGenerate(page);
+    await page.goto("/studio");
+    const input = page.getByLabel("YouTube link");
+    await input.fill("youtu.be/dQw4w9WgXcQ");
+    await page.getByRole("button", { name: "Write my posts" }).click();
+    await expect(page.getByRole("textbox", { name: "Post 1" })).toBeVisible();
+  });
+
   test("streams a full generation into every tab", async ({ page }) => {
     await mockGenerate(page);
     await page.goto("/studio");
@@ -107,7 +255,8 @@ test.describe("studio", () => {
     await page.getByLabel("YouTube link").fill("https://youtu.be/dQw4w9WgXcQ");
     await page.getByRole("button", { name: "Write my posts" }).click();
     await expect(page.getByRole("alert").filter({ hasText: "free tries" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Sign in" })).toHaveAttribute("href", /\/login/);
+    // The header can carry its own "Sign in" link when accounts are switched on, so look inside the message.
+    await expect(page.getByRole("alert").filter({ hasText: "free tries" }).getByRole("link", { name: "Sign in" })).toHaveAttribute("href", /\/login/);
   });
 
   test("exports the finished posts as Markdown", async ({ page }) => {

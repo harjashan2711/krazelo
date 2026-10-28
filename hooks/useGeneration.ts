@@ -24,7 +24,7 @@ export interface SectionState {
 }
 
 /** What the user can do about a refusal: sign in for more tries, or upgrade past a plan limit. */
-export type ErrorAction = "login" | "upgrade";
+export type ErrorAction = "login" | "upgrade" | "sample";
 
 export interface GenerationState {
   phase: "idle" | "running" | "done" | "error";
@@ -123,7 +123,12 @@ function reducer(state: GenerationState, action: Action): GenerationState {
         ...initialState,
         phase: "running",
         stage: "Connecting",
-        campaign: action.campaign,
+        // A section written again is no longer the lighter model's version.
+        campaign: {
+          ...action.campaign,
+          degraded: action.campaign.degraded?.filter((s) => !action.sections.includes(s)),
+          flags: action.campaign.flags?.filter((f) => !action.sections.includes(f.section)),
+        },
         meta: action.keepMeta ? state.meta : null,
         sections,
         extras,
@@ -165,6 +170,20 @@ function reducer(state: GenerationState, action: Action): GenerationState {
               ? { extras: { ...state.extras, [e.section]: status } }
               : { sections: { ...state.sections, [e.section]: status } }),
           };
+        }
+
+        case "flags": {
+          if (!state.campaign) return state;
+          const kept = (state.campaign.flags ?? []).filter((f) => !(f.kind === e.kind && e.sections.includes(f.section)));
+          return { ...state, campaign: { ...state.campaign, flags: [...kept, ...e.flags] } };
+        }
+
+        case "notice": {
+          if (!state.campaign) return state;
+          const known = state.campaign.degraded ?? [];
+          const added = e.sections.filter((s): s is SectionId => !isExtra(s) && !known.includes(s as SectionId));
+          if (added.length === 0) return state;
+          return { ...state, campaign: { ...state.campaign, degraded: [...known, ...added] } };
         }
 
         case "section-error": {
@@ -226,6 +245,8 @@ function reducer(state: GenerationState, action: Action): GenerationState {
 export interface GenerateParams extends GenerateRequest {
   tone: string;
   audience: string;
+  /** Whether the person chose the perspective or it was worked out, kept so a choice can be remembered. */
+  perspectiveSource?: "user" | "auto";
 }
 
 export function useGeneration() {
@@ -255,6 +276,9 @@ export function useGeneration() {
               youtubeUrl: params.youtubeUrl ?? "",
               tone: params.tone,
               audience: params.audience,
+              perspective: params.perspective ?? "own",
+              speaker: params.speaker,
+              perspectiveSource: params.perspectiveSource,
             });
       dispatch({ type: "start", campaign: base, sections, keepMeta });
 
@@ -347,7 +371,14 @@ export function useGeneration() {
   const load = useCallback((campaign: Campaign) => {
     abortRef.current?.abort();
     lastRequest.current = campaign.youtubeUrl
-      ? { youtubeUrl: campaign.youtubeUrl, tone: campaign.tone, audience: campaign.audience ?? "" }
+      ? {
+          youtubeUrl: campaign.youtubeUrl,
+          tone: campaign.tone,
+          audience: campaign.audience ?? "",
+          perspective: campaign.perspective,
+          speaker: campaign.speaker,
+          perspectiveSource: campaign.perspectiveSource,
+        }
       : null;
     dispatch({ type: "load", campaign });
   }, []);

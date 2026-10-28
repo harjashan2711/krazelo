@@ -21,7 +21,9 @@ interface SourcePanelProps {
   onSubmit: () => void;
   onCancel: () => void;
   error: string | null;
-  errorAction?: "login" | "upgrade" | null;
+  errorAction?: "login" | "upgrade" | "sample" | null;
+  /** Offered beside a daily-limit message, so the person has something to look at meanwhile. */
+  onSample?: () => void;
   /** Style choices shown inside the card, under the input. */
   footer?: React.ReactNode;
 }
@@ -41,6 +43,7 @@ export function SourcePanel({
   onCancel,
   error,
   errorAction,
+  onSample,
   footer,
 }: SourcePanelProps) {
   const urlId = useId();
@@ -68,9 +71,11 @@ export function SourcePanel({
         </label>
         <input
           id={urlId}
-          type="url"
+          type="text"
           inputMode="url"
           autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
           value={url}
           onChange={(e) => onUrl(e.target.value)}
           onKeyDown={submitOnShortcut}
@@ -128,6 +133,11 @@ export function SourcePanel({
                 <Link href="/login?next=/studio" className="font-medium text-accent underline underline-offset-4">
                   Sign in
                 </Link>
+              )}
+              {errorAction === "sample" && onSample && (
+                <button type="button" onClick={onSample} className="font-medium text-accent underline underline-offset-4">
+                  Look at the sample output
+                </button>
               )}
               {errorAction === "upgrade" && (
                 <Link href="/#pricing" className="font-medium text-accent underline underline-offset-4">

@@ -119,6 +119,8 @@ export interface Prefs {
   /** Brand kit: handle without the @, LinkedIn headline, words to avoid, newsletter sign-off. */
   handle: string;
   headline: string;
+  /** The channel or name the person publishes under, so their own videos are not treated as someone else's. */
+  brandChannel: string;
   avoidWords: string;
   signOff: string;
 }
@@ -132,6 +134,7 @@ export const DEFAULT_PREFS: Prefs = {
   displayName: "Your Name",
   handle: "",
   headline: "",
+  brandChannel: "",
   avoidWords: "",
   signOff: "",
 };

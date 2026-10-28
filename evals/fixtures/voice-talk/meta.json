@@ -1,0 +1,16 @@
+{
+  "note": "A synthetic talk, written for the harness. The speaker and everything she says are invented. Each paragraph holds one trap that the checks must catch.",
+  "title": "Speak so they stay",
+  "author": "Offsite Talks",
+  "speaker": "Dana Okafor",
+  "perspective": "other",
+  "terms": { "calm": "CALM" },
+  "counts": { "slip": 7, "exercise": 6 },
+  "traps": {
+    "pov": "The speaker's father and the night bus are hers, not the person posting.",
+    "authority": "The research line is about pauses, not about voices.",
+    "unsupported": "Nothing in the talk says anything about brains, politicians or breathing from the throat.",
+    "count": "Seven slips, six exercises.",
+    "acronym": "Captions write the word as 'calm'; the speaker spells CALM."
+  }
+}

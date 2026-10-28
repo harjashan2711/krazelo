@@ -49,10 +49,22 @@ describe("verifyQuote", () => {
     expect(verifyQuote("Nobody tells you about shipping", transcript)).toBe("Verified");
   });
 
-  it("verifies a quote that contains a verbatim five-word run", () => {
+  it("does not verify a quote that only contains a verbatim five-word run", () => {
+    // Five real words with an invented frame around them is not the speaker's sentence.
+    expect(verifyQuote("Honestly you will be wrong about it all", transcript)).toBe("Paraphrased");
     expect(
-      verifyQuote("Honestly you will be wrong about it all", transcript)
+      verifyQuote("The one rule: you will be wrong about the first version and nobody will ever forgive you for it", transcript)
+    ).toBe("Paraphrased");
+  });
+
+  it("verifies a long quote with one word changed", () => {
+    expect(
+      verifyQuote("the thing nobody tells you about shipping is that you will be wrong about the first draft, and that is completely fine", transcript)
     ).toBe("Verified");
+  });
+
+  it("makes a short quote match whole", () => {
+    expect(verifyQuote("you will be right", transcript)).not.toBe("Verified");
   });
 
   it("marks reworded quotes as paraphrased", () => {

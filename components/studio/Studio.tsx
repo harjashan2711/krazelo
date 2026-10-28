@@ -3,7 +3,7 @@
 import { AlertCircle, Check, Copy, Download, Keyboard, Link2, Plus, Square, UserRound, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -26,13 +26,16 @@ import {
   updatePrefs,
   voicesStore,
 } from "@/lib/storage";
+import { activeFlags, flagKey, needsLook, SECTION_LABEL } from "@/lib/flags";
 import { encodeShare, MAX_LINK_CHARS, toShared } from "@/lib/share-link";
-import { extractVideoId } from "@/lib/transcript";
-import type { Campaign, ExtraId, SectionId } from "@/lib/types";
+import { resolvePerspective } from "@/lib/perspective";
+import { normalizeYoutubeInput } from "@/lib/transcript";
+import type { Campaign, ExtraId, FormatId, Perspective, SectionId, TextFlag } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "./AccountMenu";
 import { BrandSheet } from "./BrandSheet";
 import { ChannelTabs, CHANNELS, type ChannelId } from "./ChannelTabs";
+import { FlagsContext } from "./FlagsContext";
 import { ClipsPanel, HooksPanel, LinkedInPanel, NewsletterPanel, ThreadPanel, type PanelProps } from "./Channels";
 import { ArticlePanel, CaptionsPanel, YoutubePanel, type ExtraPanelProps } from "./ExtraPanels";
 import { HistorySheet } from "./HistorySheet";
@@ -41,8 +44,31 @@ import { ShortcutsSheet } from "./ShortcutsSheet";
 import { SourceInfo } from "./SourceInfo";
 import { SourcePanel } from "./SourcePanel";
 import { StartView } from "./StartView";
-import { StyleChips } from "./StyleChips";
+import { StyleChips, type VideoSetting } from "./StyleChips";
 import { WeekPanel } from "./WeekPanel";
+
+// What the server calls the author of pasted text (lib/server/source.ts).
+const PASTED_AUTHOR = "Direct source";
+
+const SECTION_NAMES: Record<SectionId, string> = {
+  hooks: "the hooks",
+  thread: "the X thread",
+  linkedin: "the LinkedIn post",
+  clips: "the clip moments",
+  newsletter: "the newsletter",
+};
+
+/** The tab each section is read in, so a flag can point at it. */
+const TAB_FOR_SECTION: Record<FormatId, ChannelId> = {
+  thread: "x",
+  linkedin: "linkedin",
+  newsletter: "newsletter",
+  hooks: "hooks",
+  clips: "clips",
+  article: "article",
+  youtube: "youtube",
+  captions: "captions",
+};
 
 const TAB_FOR_WEEK_ITEM = { x: "x", linkedin: "linkedin", newsletter: "newsletter", hooks: "hooks", clips: "clips" } as const;
 
@@ -74,6 +100,8 @@ export function Studio({ initialId }: { initialId?: string }) {
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [restyleOpen, setRestyleOpen] = useState(false);
   const [brandOpen, setBrandOpen] = useState(false);
+  // The id of the work whose lighter-model notice was closed, so it stays closed for that work only.
+  const [dismissedNotice, setDismissedNotice] = useState<string | null>(null);
 
   const account = useAccount();
   const cloud = useCloudSync(Boolean(account?.user));
@@ -82,6 +110,28 @@ export function Studio({ initialId }: { initialId?: string }) {
   const campaign = state.campaign;
   const voiceSample = voices.find((v) => v.id === prefs.voiceId)?.sample ?? "";
   const prefetch = usePrefetch(url, !running);
+
+  // Whose video this is. "auto" is worked out from the channel; anything else is the person's own choice.
+  const [perspectiveChoice, setPerspectiveChoice] = useState<"auto" | Perspective>("auto");
+  const [speaker, setSpeaker] = useState("");
+  // A pasted transcript has no channel, so it is remembered under the name the server gives pasted work.
+  const channelName = campaign ? campaign.videoAuthor : url.trim() ? (prefetch.author ?? "") : showPaste && pasted.trim() ? PASTED_AUTHOR : "";
+  const autoPerspective = resolvePerspective({
+    channel: channelName,
+    displayName: prefs.displayName,
+    brandChannel: prefs.brandChannel,
+    history,
+  });
+  const perspective = perspectiveChoice === "auto" ? autoPerspective.perspective : perspectiveChoice;
+  const video: VideoSetting = { choice: perspectiveChoice, perspective, onChoice: setPerspectiveChoice, speaker, onSpeaker: setSpeaker };
+  const perspectiveParams = useMemo(
+    () => ({
+      perspective,
+      speaker: perspective === "other" ? speaker.trim() || undefined : undefined,
+      perspectiveSource: perspectiveChoice === "auto" ? ("auto" as const) : ("user" as const),
+    }),
+    [perspective, speaker, perspectiveChoice]
+  );
 
   const notify = useCallback((message: string) => {
     setToast(message);
@@ -107,6 +157,8 @@ export function Studio({ initialId }: { initialId?: string }) {
   const openedFromUrl = useRef<string | null>(null);
   const reopen = (c: Campaign) => {
     gen.load(c);
+    setPerspectiveChoice(c.perspectiveSource === "user" && c.perspective ? c.perspective : "auto");
+    setSpeaker(c.speaker ?? "");
     setActiveSec(null);
     setOpenSec(null);
     setChannel("week");
@@ -135,13 +187,17 @@ export function Studio({ initialId }: { initialId?: string }) {
   }, [campaignId, pathname]);
 
   const start = useCallback(() => {
-    const link = url.trim();
+    const typed = url.trim();
     const text = showPaste ? pasted.trim() : "";
-    if (!link && !text) return;
-    if (link && !text && !extractVideoId(link)) {
+    if (!typed && !text) return;
+    // Accept links without "https://", and show the cleaned link back in the box.
+    const video = typed ? normalizeYoutubeInput(typed) : null;
+    if (typed && !text && !video) {
       setLocalError("That doesn't look like a YouTube link. Check it, or paste the transcript instead.");
       return;
     }
+    const link = video?.url ?? typed;
+    if (video && link !== url) setUrl(link);
     setLocalError(null);
     setActiveSec(null);
     setOpenSec(null);
@@ -154,8 +210,9 @@ export function Studio({ initialId }: { initialId?: string }) {
       voiceSample,
       includeEmojis: prefs.includeEmojis,
       brand: { avoidWords: prefs.avoidWords, signOff: prefs.signOff },
+      ...perspectiveParams,
     });
-  }, [gen, url, pasted, showPaste, prefs.tone, prefs.audience, prefs.includeEmojis, prefs.avoidWords, prefs.signOff, voiceSample]);
+  }, [gen, url, pasted, showPaste, perspectiveParams, prefs.tone, prefs.audience, prefs.includeEmojis, prefs.avoidWords, prefs.signOff, voiceSample]);
 
   // Arriving from the landing page with a link starts straight away. The `go` flag is removed
   // from the URL once used, so a refresh does not start a second run. (No "already started" ref:
@@ -207,6 +264,7 @@ export function Studio({ initialId }: { initialId?: string }) {
       voiceSample,
       includeEmojis: prefs.includeEmojis,
       brand: { avoidWords: prefs.avoidWords, signOff: prefs.signOff },
+      ...perspectiveParams,
     });
     if (!started) notify("This work was opened from history without its source. Start a new video to restyle it.");
   };
@@ -335,6 +393,13 @@ export function Studio({ initialId }: { initialId?: string }) {
     }
   })();
 
+  // Lines the transcript does not back up. Only the serious ones are counted; minor notes show in place.
+  const worthALook = campaign ? needsLook(activeFlags(campaign)) : [];
+  const flagCounts: Partial<Record<ChannelId, number>> = {};
+  for (const f of worthALook) flagCounts[TAB_FOR_SECTION[f.section]] = (flagCounts[TAB_FOR_SECTION[f.section]] ?? 0) + 1;
+  const dismissFlag = (flag: TextFlag) =>
+    gen.edit((c) => ({ ...c, dismissedFlags: [...(c.dismissedFlags ?? []), flagKey(flag)] }));
+
   const totalSec = state.timings?.total ? (state.timings.total / 1000).toFixed(0) : null;
   const sourceError = localError ?? (state.phase === "error" ? state.error : null);
   const sourceErrorAction = localError ? null : state.errorAction;
@@ -381,7 +446,7 @@ export function Studio({ initialId }: { initialId?: string }) {
 
       <ShortcutsSheet open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
       <BrandSheet open={brandOpen} onOpenChange={setBrandOpen} />
-      <RestyleSheet open={restyleOpen} onOpenChange={setRestyleOpen} onApply={restyle} />
+      <RestyleSheet open={restyleOpen} onOpenChange={setRestyleOpen} onApply={restyle} video={video} />
 
       <div className="sr-only" aria-live="polite">
         {running ? `Working: ${state.stage}` : toast ?? ""}
@@ -420,10 +485,12 @@ export function Studio({ initialId }: { initialId?: string }) {
             onCancel={gen.cancel}
             error={sourceError}
             errorAction={sourceErrorAction}
-            footer={<StyleChips />}
+            onSample={loadSample}
+            footer={<StyleChips video={video} />}
           />
         </StartView>
       ) : (
+        <FlagsContext.Provider value={{ flags: campaign ? activeFlags(campaign) : [], sourceId: state.meta?.sourceId ?? null, onDismiss: dismissFlag }}>
         <main className="settle mx-auto w-full max-w-[860px] space-y-6 px-4 pb-32 pt-6 sm:px-6 sm:pt-8">
           <SourceInfo
             campaign={campaign}
@@ -455,6 +522,27 @@ export function Studio({ initialId }: { initialId?: string }) {
           />
 
           <div className="space-y-4">
+            {worthALook.length > 0 && !running && (
+              <p role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius-surface)] border border-warn/40 bg-warn-soft px-3.5 py-2.5 text-sm text-warn">
+                <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
+                <span>
+                  {worthALook.length} {worthALook.length === 1 ? "line needs" : "lines need"} a look
+                  {": "}
+                  {Object.entries(
+                    worthALook.reduce<Record<string, number>>((acc, f) => ({ ...acc, [SECTION_LABEL[f.section]]: (acc[SECTION_LABEL[f.section]] ?? 0) + 1 }), {})
+                  )
+                    .map(([name, n]) => `${name} ${n}`)
+                    .join(", ")}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setChannel(TAB_FOR_SECTION[worthALook[0].section])}
+                  className="font-medium underline underline-offset-4 hover:no-underline"
+                >
+                  Review
+                </button>
+              </p>
+            )}
             <ChannelTabs
               active={channel}
               onChange={setChannel}
@@ -463,7 +551,26 @@ export function Studio({ initialId }: { initialId?: string }) {
               campaign={campaign}
               canAdd={canRestyle && !running}
               onAddFormat={addFormat}
+              flagCounts={flagCounts}
             />
+
+            {campaign.degraded && campaign.degraded.length > 0 && dismissedNotice !== campaign.id && (
+              <div role="status" className="flex items-start gap-2.5 rounded-[var(--radius-surface)] border border-warn/40 bg-warn-soft p-3.5 text-sm text-warn">
+                <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+                <p className="min-w-0 flex-1">
+                  The main writing model was not available, so {campaign.degraded.map((s) => SECTION_NAMES[s]).join(", ")}{" "}
+                  {campaign.degraded.length === 1 ? "was" : "were"} written by a lighter one and may read flatter. Regenerate{" "}
+                  {campaign.degraded.length === 1 ? "it" : "them"} later for the full version.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setDismissedNotice(campaign.id)}
+                  className="shrink-0 font-medium underline underline-offset-4 hover:no-underline"
+                >
+                  Dismiss
+                </button>
+              </div>
+            )}
 
             {state.phase === "error" && state.error && (
               <p role="alert" className="flex items-start gap-2.5 rounded-[var(--radius-surface)] border border-live/40 bg-live/10 p-3.5 text-sm">
@@ -517,6 +624,7 @@ export function Studio({ initialId }: { initialId?: string }) {
             </div>
           </div>
         </main>
+        </FlagsContext.Provider>
       )}
 
       {campaign && !running && (

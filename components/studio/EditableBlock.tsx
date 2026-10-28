@@ -5,7 +5,10 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/previews/PostPreviews";
 import { Button } from "@/components/ui/button";
 import { findAvoided } from "@/lib/brand";
+import { REASON_LABEL } from "@/lib/flags";
+import type { FormatId, TextFlag } from "@/lib/types";
 import { findBannedPhrases } from "@/lib/verification";
+import { useFlags } from "./FlagsContext";
 import { cn } from "@/lib/utils";
 
 const REFINE_CHIPS = ["Shorter", "Punchier", "More contrarian", "More concrete"] as const;
@@ -69,6 +72,10 @@ interface EditableBlockProps {
   below?: React.ReactNode;
   /** Words from the brand kit this text should not contain. */
   avoid?: string[];
+  /** Which section this text belongs to, so flags raised on its sentences show here. */
+  flagSection?: FormatId;
+  /** Which post of the section, for sections made of several. */
+  flagIndex?: number;
   textClassName?: string;
   minRows?: number;
   onCopied: (label: string) => void;
@@ -87,6 +94,8 @@ export function EditableBlock({
   avatarName,
   below,
   avoid,
+  flagSection,
+  flagIndex,
   textClassName,
   minRows = 2,
   onCopied,
@@ -99,11 +108,18 @@ export function EditableBlock({
   // Undo history covers AI rewrites; typing keeps the browser's own undo.
   const [history, setHistory] = useState<{ undo: string[]; redo: string[] }>({ undo: [], redo: [] });
 
+  const { flags: allFlags, sourceId, onDismiss } = useFlags();
+  const claims: TextFlag[] =
+    writing || !flagSection
+      ? []
+      : allFlags.filter(
+          (f) => f.section === flagSection && (f.index === undefined || f.index === flagIndex) && value.includes(f.sentence)
+        );
   const flags = writing ? [] : findBannedPhrases(value);
   const avoided = writing ? [] : findAvoided(value, avoid ?? []);
   const hasHistory = history.undo.length > 0 || history.redo.length > 0;
 
-  const rewrite = async (instruction: string) => {
+  const rewrite = async (instruction: string, problems?: Array<{ sentence: string; detail: string }>) => {
     if (!instruction.trim() || !value.trim()) return;
     setBusy(true);
     setError("");
@@ -111,7 +127,7 @@ export function EditableBlock({
       const res = await fetch("/api/refine", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kind, text: value, instruction, voiceSample }),
+        body: JSON.stringify({ kind, text: value, instruction, voiceSample, ...(problems && sourceId ? { ground: { sourceId, problems } } : {}) }),
       });
       const data = (await res.json()) as { text?: string; error?: string };
       if (!res.ok || !data.text) throw new Error(data.error || "Couldn't rewrite this. Try again.");
@@ -224,6 +240,50 @@ export function EditableBlock({
           </button>
         </div>
       )}
+
+      {claims.map((flag) => (
+        <div
+          key={`${flag.reason}:${flag.sentence}`}
+          className={cn(
+            "border-t px-4 py-2.5 text-sm",
+            flag.severity === "high" ? "bg-warn-soft text-warn last:rounded-b-[var(--radius-surface)]" : "text-muted last:rounded-b-[var(--radius-surface)]"
+          )}
+        >
+          <p>
+            <span className="font-medium">{REASON_LABEL[flag.reason]}.</span> {flag.detail}{" "}
+            <q className="reading text-ink/80">{flag.sentence}</q>
+          </p>
+          <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <button
+              type="button"
+              disabled={busy || !sourceId}
+              title={sourceId ? undefined : "The transcript is no longer saved. Start a new video to fix this."}
+              onClick={() =>
+                rewrite(
+                  flag.kind === "consistency"
+                    ? "Fix the count so it matches the transcript"
+                    : flag.reason === "speaker-story"
+                      ? "Rewrite the flagged sentence as commentary on what the speaker said"
+                      : "Rewrite the flagged sentence using only what the transcript supports",
+                  [{ sentence: flag.sentence, detail: flag.detail }]
+                )
+              }
+              className="font-medium underline underline-offset-4 hover:no-underline disabled:opacity-50 disabled:no-underline"
+            >
+              {busy
+                ? "Rewriting…"
+                : flag.kind === "consistency"
+                  ? "Fix it from the transcript"
+                  : flag.reason === "speaker-story"
+                    ? "Rewrite as commentary"
+                    : "Rewrite from transcript"}
+            </button>
+            <button type="button" onClick={() => onDismiss(flag)} className="font-medium underline underline-offset-4 hover:no-underline">
+              Keep it
+            </button>
+          </div>
+        </div>
+      ))}
 
       {refineOpen && (
         <div className="settle space-y-2.5 border-t px-4 py-3.5">

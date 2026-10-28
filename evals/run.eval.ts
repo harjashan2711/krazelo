@@ -17,6 +17,7 @@ import {
   type EvalOutput,
   type TalkScore,
 } from "./score";
+import { aggregateIssues, compareIssues, scoreIssues, type IssueScore } from "./issues";
 import { DAILY_LIMIT_MESSAGE } from "@/lib/server/errors";
 import type { SectionId, SectionPayloads, StreamEvent } from "@/lib/types";
 
@@ -35,6 +36,7 @@ const talks: Talk[] = (JSON.parse(readFileSync("evals/golden-set.json", "utf8"))
 interface TalkResult {
   talk: Talk;
   score: TalkScore;
+  issues: IssueScore;
   error?: string;
   output: EvalOutput;
 }
@@ -126,7 +128,14 @@ describe("golden set", () => {
         }
         // The plain text with the [M:SS] markers removed, to re-check every Verified quote against.
         const sourceText = transcript.replace(/^\[[\d:]+\]\s*/gm, "");
-        results.push({ talk, score: scoreTalk(out, timings, sourceText), error, output: out });
+        results.push({
+          talk,
+          score: scoreTalk(out, timings, sourceText),
+          // The live runs send a pasted transcript, which is written as the poster's own video.
+          issues: scoreIssues(out, sourceText, { perspective: "own", title: talk.id }),
+          error,
+          output: out,
+        });
         expect(error, "the run should finish without an error").toBeUndefined();
       },
       600_000
@@ -171,13 +180,17 @@ afterAll(() => {
   for (const c of checkTargets(agg)) console.log(`  ${c.ok ? "pass" : "FAIL"}  ${c.name}: ${c.actual} (want ${c.wanted})`);
 
   mkdirSync("evals/reports", { recursive: true });
-  const report = { at: new Date().toISOString(), base: BASE, aggregate: agg, talks: results };
+  const issues = aggregateIssues(results.map((r) => r.issues));
+  console.log("\nIssues from review (lower is better)");
+  for (const [name, value] of Object.entries(issues)) console.log(`  ${pad(name, 28)}${value}`);
+  const report = { at: new Date().toISOString(), base: BASE, aggregate: agg, issues, talks: results };
   writeFileSync("evals/reports/latest.json", JSON.stringify(report, null, 2));
   writeFileSync(`evals/reports/${report.at.replace(/[:.]/g, "-")}.json`, JSON.stringify(report, null, 2));
 
   if (existsSync("evals/baseline.json")) {
-    const baseline = (JSON.parse(readFileSync("evals/baseline.json", "utf8")) as { aggregate: Aggregate }).aggregate;
-    const moves = compareRuns(baseline, agg);
+    const saved = JSON.parse(readFileSync("evals/baseline.json", "utf8")) as { aggregate: Aggregate; issues?: Record<string, number> };
+    const baseline = saved.aggregate;
+    const moves = [...compareRuns(baseline, agg), ...(saved.issues ? compareIssues(saved.issues, issues) : [])];
     console.log("\nAgainst the baseline" + (moves.length ? "" : ": no change"));
     for (const line of moves) console.log("  " + line);
   } else {

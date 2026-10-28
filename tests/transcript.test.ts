@@ -4,6 +4,7 @@ import {
   decodeHtmlEntities,
   extractVideoId,
   normalizeCaptionItems,
+  normalizeYoutubeInput,
   parsePastedTranscript,
   parseTimedLines,
   toPromptTranscript,
@@ -14,6 +15,43 @@ import {
   formatTimecode,
   stripThreadNumbering,
 } from "@/lib/format";
+
+describe("normalizeYoutubeInput", () => {
+  const id = "dQw4w9WgXcQ";
+  const canonical = `https://www.youtube.com/watch?v=${id}`;
+
+  it("accepts links with or without a protocol", () => {
+    for (const input of [
+      `youtu.be/${id}`,
+      `youtube.com/watch?v=${id}`,
+      `www.youtube.com/watch?v=${id}&list=PL123`,
+      `m.youtube.com/watch?v=${id}`,
+      `music.youtube.com/watch?v=${id}`,
+      `https://youtu.be/${id}?t=42`,
+      `  <https://www.youtube.com/watch?v=${id}>  `,
+      `youtube.com/shorts/${id}`,
+      `youtube.com/live/${id}`,
+      `youtube.com/embed/${id}`,
+      id,
+    ]) {
+      expect(normalizeYoutubeInput(input), input).toEqual({ videoId: id, url: canonical });
+    }
+  });
+
+  it("rejects other hosts, other paths and empty input", () => {
+    for (const input of [
+      "",
+      "   ",
+      `example.com/watch?v=${id}`,
+      `https://evil.com/?u=youtube.com/watch?v=${id}`,
+      "youtube.com/watch?v=short",
+      "youtube.com/",
+      "not a link",
+    ]) {
+      expect(normalizeYoutubeInput(input), input).toBeNull();
+    }
+  });
+});
 
 describe("extractVideoId", () => {
   it("handles the common URL shapes", () => {

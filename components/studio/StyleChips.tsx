@@ -1,15 +1,27 @@
 "use client";
 
-import { Check, ChevronDown, Mic2, Pencil, Plus, Trash2, UserRound, Users } from "lucide-react";
+import { Check, ChevronDown, Mic2, Pencil, Plus, Trash2, UserRound, Users, Video } from "lucide-react";
 import { useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { audienceLabel, AUDIENCE_INFO, TONE_INFO, toneLabel } from "@/lib/style-labels";
 import { deleteVoice, prefsStore, updatePrefs, upsertVoice, voicesStore } from "@/lib/storage";
-import { AUDIENCES, TONES } from "@/lib/types";
+import { AUDIENCES, TONES, type Perspective } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const MAX_SAMPLE = 2000;
+
+/** Whose video this is, as the studio holds it. "auto" means it is worked out, and can be changed. */
+export interface VideoSetting {
+  choice: "auto" | Perspective;
+  /** What a run would use right now. */
+  perspective: Perspective;
+  onChoice: (choice: "auto" | Perspective) => void;
+  speaker: string;
+  onSpeaker: (name: string) => void;
+}
+
+const VIDEO_LABEL: Record<Perspective, string> = { other: "Someone else's", own: "Mine" };
 
 function Chip({ icon, label, value, dimmed }: { icon: React.ReactNode; label: string; value: string; dimmed?: boolean }) {
   return (
@@ -58,14 +70,14 @@ function Option({
 }
 
 /** Tone, audience and voice as three small choices instead of a settings form. */
-export function StyleChips() {
+export function StyleChips({ video }: { video?: VideoSetting }) {
   const prefs = useSyncExternalStore(prefsStore.subscribe, prefsStore.getSnapshot, prefsStore.getServerSnapshot);
   const voices = useSyncExternalStore(voicesStore.subscribe, voicesStore.getSnapshot, voicesStore.getServerSnapshot);
   const active = voices.find((v) => v.id === prefs.voiceId) ?? null;
 
   // Each menu closes as soon as a choice is made, so a pick never leaves a layer over the page.
-  const [openMenu, setOpenMenu] = useState<"tone" | "audience" | "voice" | null>(null);
-  const menu = (id: "tone" | "audience" | "voice") => ({
+  const [openMenu, setOpenMenu] = useState<"tone" | "audience" | "voice" | "video" | null>(null);
+  const menu = (id: "tone" | "audience" | "voice" | "video") => ({
     open: openMenu === id,
     onOpenChange: (open: boolean) => {
       setOpenMenu(open ? id : null);
@@ -136,6 +148,67 @@ export function StyleChips() {
           </div>
         </PopoverContent>
       </Popover>
+
+      {video && (
+        <Popover {...menu("video")}>
+          <PopoverTrigger
+            aria-label={`Whose video: ${video.choice === "auto" ? "Auto, " : ""}${VIDEO_LABEL[video.perspective]}`}
+            className="rounded-full"
+          >
+            <Chip
+              icon={<Video />}
+              label="Video"
+              value={`${video.choice === "auto" ? "Auto · " : ""}${VIDEO_LABEL[video.perspective]}`}
+            />
+          </PopoverTrigger>
+          <PopoverContent>
+            <div role="menu" aria-label="Whose video is this?">
+              <Option
+                selected={video.choice === "other"}
+                title="Someone else's"
+                hint={'Posts say "the speaker says…". Their stories stay theirs.'}
+                onSelect={() => {
+                  video.onChoice("other");
+                  setOpenMenu(null);
+                }}
+              />
+              <Option
+                selected={video.choice === "own"}
+                title="My own video"
+                hint="Written in the first person, as you."
+                onSelect={() => {
+                  video.onChoice("own");
+                  setOpenMenu(null);
+                }}
+              />
+              <Option
+                selected={video.choice === "auto"}
+                title="Work it out"
+                hint="Mine if the channel is yours in the Brand kit, or if you said so before. Otherwise someone else's."
+                onSelect={() => {
+                  video.onChoice("auto");
+                  setOpenMenu(null);
+                }}
+              />
+            </div>
+            {video.perspective === "other" && (
+              <div className="mt-1 border-t px-3 pb-2 pt-3">
+                <label htmlFor="video-speaker" className="mb-1.5 block text-sm font-medium">
+                  Speaker <span className="font-normal text-muted">(optional)</span>
+                </label>
+                <input
+                  id="video-speaker"
+                  value={video.speaker}
+                  onChange={(e) => video.onSpeaker(e.target.value)}
+                  maxLength={80}
+                  placeholder="Julian Treasure"
+                  className="h-10 w-full rounded-[var(--radius-control)] border bg-paper px-3 text-sm placeholder:text-muted focus:border-accent"
+                />
+              </div>
+            )}
+          </PopoverContent>
+        </Popover>
+      )}
 
       <Popover {...menu("voice")}>
         <PopoverTrigger aria-label={`Voice: ${active ? active.name : "not set"}`} className="rounded-full">

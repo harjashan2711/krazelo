@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { extractVideoId } from "@/lib/transcript";
+import { normalizeYoutubeInput } from "@/lib/transcript";
 import { ProofDemo } from "./ProofDemo";
 
 const delay = (i: number) => ({ ["--i" as string]: i });
@@ -22,11 +22,12 @@ export function Hero() {
       router.push("/studio");
       return;
     }
-    if (!extractVideoId(value)) {
+    const video = normalizeYoutubeInput(value);
+    if (!video) {
       setError("That doesn't look like a YouTube link. Try one that contains watch?v= or youtu.be.");
       return;
     }
-    router.push(`/studio?url=${encodeURIComponent(value)}&go=1`);
+    router.push(`/studio?url=${encodeURIComponent(video.url)}&go=1`);
   };
 
   return (
@@ -60,9 +61,11 @@ export function Hero() {
             </label>
             <input
               id="hero-url"
-              type="url"
+              type="text"
               inputMode="url"
               autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
               value={url}
               onChange={(e) => {
                 setUrl(e.target.value);

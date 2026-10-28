@@ -36,6 +36,32 @@ export const SECTION_IDS: readonly SectionId[] = [
   "newsletter",
 ];
 
+/** Whose video the posts are written from: the user's own, or someone else's that they are sharing. */
+export type Perspective = "own" | "other";
+
+/** A sentence in a finished post that the transcript does not back up, or that contradicts another post. */
+export interface TextFlag {
+  kind: "claim" | "consistency";
+  section: FormatId;
+  /** Which post of the section: the thread post or the hook. Absent for a single block of text. */
+  index?: number;
+  /** The sentence as written. Edits that change it also remove the flag. */
+  sentence: string;
+  reason:
+    | "number"
+    | "authority"
+    | "reader"
+    | "unseen-name"
+    | "generalisation"
+    | "low-support"
+    | "count"
+    | "cross-format"
+    | "speaker-story"
+    | "timestamp";
+  detail: string;
+  severity: "high" | "low";
+}
+
 export interface TranscriptSegment {
   sec: number;
   text: string;
@@ -102,6 +128,17 @@ export interface Campaign {
   linkedin: string;
   clips: ClipMoment[];
   newsletter: string;
+  perspective?: Perspective;
+  /** Who the speaker is, when the video is someone else's and the person said so. */
+  speaker?: string;
+  /** "user" when the person chose the perspective, "auto" when it was worked out. */
+  perspectiveSource?: "user" | "auto";
+  /** Sentences that need a look, found when each section finished. */
+  flags?: TextFlag[];
+  /** Flags the person chose to keep, as `section:index:sentence`. */
+  dismissedFlags?: string[];
+  /** Sections that a lighter model wrote because the main one was out of allowance or unavailable. */
+  degraded?: SectionId[];
   /** The order of the week plan, as post ids. Absent until the user moves a day. */
   weekOrder?: string[];
   /** Formats added after the first run: the article, the YouTube description, the captions. */
@@ -130,6 +167,10 @@ export type StreamEvent =
       final: boolean;
     }
   | { type: "section-error"; section: FormatId; error: string }
+  /** Sentences in finished sections that need a look. Replaces earlier flags of the same kind for those sections. */
+  | { type: "flags"; kind: TextFlag["kind"]; sections: FormatId[]; flags: TextFlag[] }
+  /** A section was written by a lighter model than the one meant for it. */
+  | { type: "notice"; code: "lighter-model"; sections: FormatId[]; reason: "daily-limit" | "unavailable" }
   | { type: "error"; error: string; needsTranscript?: boolean }
   | { type: "done"; timings: Record<string, number> };
 
@@ -148,6 +189,10 @@ export type GenerateRequest = {
   audience?: string;
   voiceSample?: string;
   includeEmojis?: boolean;
+  /** Whose video this is. Absent means the writer's own (older clients). */
+  perspective?: Perspective;
+  /** The speaker's name when the video is someone else's. */
+  speaker?: string;
   /** Brand kit settings that shape the writing. */
   brand?: { avoidWords?: string; signOff?: string };
   /** Only (re)generate these sections. Defaults to the first five. */

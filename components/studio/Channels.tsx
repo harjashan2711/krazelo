@@ -129,11 +129,13 @@ function SaidExcerpt({ campaign, sec }: { campaign: Campaign; sec: number }) {
   const segment = campaign.transcript ? nearestSegment(sec, campaign.transcript) : null;
   if (!segment) return null;
   const isVideo = /^[A-Za-z0-9_-]{11}$/.test(campaign.videoId);
+  // In someone else's video the words are theirs, not the person posting's.
+  const who = campaign.perspective === "other" ? campaign.speaker?.trim() || "The speaker" : "You";
   return (
     <div className="settle mt-3 rounded-[var(--radius-control)] border bg-paper p-3">
       <p className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted">
         <span>
-          You said, at <span className="font-mono tabular text-ink">{formatTimecode(segment.sec)}</span>
+          {who} said, at <span className="font-mono tabular text-ink">{formatTimecode(segment.sec)}</span>
         </span>
         {isVideo && (
           <a
@@ -254,6 +256,8 @@ export function ThreadPanel(props: PanelProps & { numbered: boolean; onNumbered:
                 </span>
               }
               avoid={avoid}
+              flagSection="thread"
+              flagIndex={i}
               below={open && typeof sec === "number" ? <SaidExcerpt campaign={campaign} sec={sec} /> : null}
             />
           );
@@ -308,6 +312,7 @@ export function LinkedInPanel(props: PanelProps) {
           minRows={10}
           avatarName={name}
           avoid={avoid}
+          flagSection="linkedin"
           textClassName="reading text-[1.02rem]"
           onCopied={onCopied}
           onChange={(linkedin) => onEdit((c) => ({ ...c, linkedin }))}
@@ -441,6 +446,8 @@ export function HooksPanel(props: PanelProps) {
             voiceSample={voiceSample}
             writing={writing && i === campaign.hooks.length - 1}
             avoid={avoid}
+            flagSection="hooks"
+            flagIndex={i}
             onCopied={onCopied}
             onChange={(hook) => onEdit((c) => ({ ...c, hooks: c.hooks.map((x, j) => (j === i ? { ...x, hook } : x)) }))}
             header={<span className="font-semibold">{h.angle}</span>}
@@ -476,6 +483,7 @@ export function NewsletterPanel(props: PanelProps) {
           writing={writing}
           minRows={8}
           avoid={avoid}
+          flagSection="newsletter"
           textClassName="reading text-[1.02rem]"
           onCopied={onCopied}
           onChange={(newsletter) => onEdit((c) => ({ ...c, newsletter }))}

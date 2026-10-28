@@ -1,0 +1,25 @@
+{
+  "note": "A version of the same posts that avoids every failure in bad.json, written for someone else's video.",
+  "thesis": "Dana Okafor says a warm voice is a habit: seven slips lose the room, and four small habits keep it.",
+  "hooks": [
+    { "angle": "Story", "hook": "Dana Okafor's father hummed at every red light on his night bus. She says it saved her first big talk." },
+    { "angle": "Data", "hook": "Dana Okafor lists seven slips that make people stop listening. The last one is dogmatism." },
+    { "angle": "Direct", "hook": "Ten minutes of warm-ups before a talk, says Dana Okafor, and your voice carries further." },
+    { "angle": "Mistake", "hook": "Embellishment is one of the seven slips Dana Okafor warns about: stretching the truth." },
+    { "angle": "Contrarian", "hook": "Dana Okafor says pace matters more than pitch. A fast, low voice still loses the room." }
+  ],
+  "thread": [
+    { "text": "Dana Okafor shows seven slips that make people stop listening, and a four-letter fix. Worth ten minutes." },
+    { "text": "Her father drove a night bus for thirty years, she says, and hummed at red lights. \"The engine warms up, so should the driver.\"" },
+    { "text": "The seven slips: gossip, judging, negativity, complaining, excuses, embellishment and dogmatism." },
+    { "text": "The fix spells CALM. Clarity, anchor, listening, measure." },
+    { "text": "Measure matters most, Okafor says. We tend to trust lower voices on first meeting, but a fast, low voice still loses the room." },
+    { "text": "Her pace drill: pause for two seconds between ideas. She says listeners remember more when you do." }
+  ],
+  "linkedin": "Dana Okafor opens with her father's night bus.\n\nHe hummed at red lights. \"The engine warms up, so should the driver.\"\n\nShe says that habit got her through a talk to four hundred people.\n\nHer seven slips:\n\n1. Gossip\n2. Judging\n3. Negativity\n4. Complaining\n5. Excuses\n6. Embellishment\n7. Dogmatism\n\nHer fix spells CALM: clarity, anchor, listening, measure.\n\nTen minutes of warm-ups before a talk is the advice I would take.",
+  "clips": [
+    { "startSec": 14, "timestamp": "0:14", "headline": "The engine warms up, so should the driver", "quote": "The engine warms up, so should the driver.", "verification": "Verified" },
+    { "startSec": 118, "timestamp": "1:58", "headline": "Pace beats pitch", "quote": "a fast, low voice still loses the room", "verification": "Verified" }
+  ],
+  "newsletter": "Subject: Seven slips, and the four-letter fix\n\nDana Okafor's talk stayed with me because it starts small: her father humming at red lights on a night bus.\n\nShe says the same warm-up got her through a talk to four hundred people. Then she lists seven slips that lose a room, from gossip to dogmatism, and a fix that spells CALM.\n\nWhat I took from it is the pace point. She says a fast, low voice still loses the room, and that pausing two seconds between ideas helps listeners remember.\n\nTry the pause on one call this week and see what changes.\n\n- Hum for two minutes before you speak\n- Pause two seconds between ideas\n- Spell CALM before you start"
+}

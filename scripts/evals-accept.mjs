@@ -6,6 +6,7 @@ const baseline = {
   acceptedAt: new Date().toISOString(),
   from: latest.at,
   aggregate: latest.aggregate,
+  issues: latest.issues,
   talks: latest.talks.map((t) => ({ id: t.talk.id, score: t.score })),
 };
 writeFileSync("evals/baseline.json", JSON.stringify(baseline, null, 2) + "\n");

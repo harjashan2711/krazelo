@@ -4,7 +4,8 @@ import { MAX_AVOID_FIELD, MAX_SIGN_OFF, parseAvoidWords } from "@/lib/brand";
 import { extractVideoId } from "@/lib/transcript";
 import { AUDIENCES, EXTRA_IDS, SECTION_IDS, TONES, type FormatId, type StreamEvent } from "@/lib/types";
 import { generateSections } from "@/lib/server/generate";
-import { hasApiKey, isMockMode } from "@/lib/server/models";
+import { DAILY_LIMIT_MESSAGE } from "@/lib/server/errors";
+import { allModelsExhausted, hasApiKey, isMockMode } from "@/lib/server/models";
 import { mockMeta, runMock } from "@/lib/server/mock";
 import { clientKey, rateLimit } from "@/lib/server/ratelimit";
 import { getAccount, monthlyUsage, planLimit, recordGeneration } from "@/lib/server/account";
@@ -32,6 +33,8 @@ const bodySchema = z.object({
   audience: z.string().optional(),
   voiceSample: z.string().max(2_500).optional(),
   includeEmojis: z.boolean().optional(),
+  perspective: z.enum(["own", "other"]).optional(),
+  speaker: z.string().trim().max(80).optional(),
   brand: z
     .object({ avoidWords: z.string().max(MAX_AVOID_FIELD).optional(), signOff: z.string().max(MAX_SIGN_OFF).optional() })
     .optional(),
@@ -72,6 +75,11 @@ export async function POST(req: Request) {
       "GOOGLE_GENERATIVE_AI_API_KEY is missing. Add it to .env.local and restart the server.",
       500
     );
+  }
+
+  // Every model has told us today's allowance is spent: say so now, before fetching a transcript.
+  if (!mock && allModelsExhausted()) {
+    return fail(DAILY_LIMIT_MESSAGE, 503, { code: "daily-limit", action: "sample" });
   }
 
   const youtubeUrl = body.youtubeUrl ?? "";
@@ -220,6 +228,8 @@ export async function POST(req: Request) {
             includeEmojis: Boolean(body.includeEmojis),
             avoidWords: parseAvoidWords(body.brand?.avoidWords),
             signOff: body.brand?.signOff?.trim() ?? "",
+            perspective: body.perspective ?? "own",
+            speaker: body.speaker ?? "",
           },
           sections,
           signal: abort.signal,

@@ -1,0 +1,26 @@
+{
+  "note": "Recorded by hand to reproduce the failures found in review: the speaker's story told as the poster's own, research attached to the wrong point, invented claims, a promised count that is not listed, and a lowercased acronym.",
+  "thesis": "Your voice carries further when you warm it up and drop seven habits.",
+  "hooks": [
+    { "angle": "Story", "hook": "My father drove a night bus for thirty years, and he taught me to hum at red lights." },
+    { "angle": "Data", "hook": "Our brains instinctively tune out voices that skip the warm-up." },
+    { "angle": "Direct", "hook": "You are probably speaking from your throat right now." },
+    { "angle": "Mistake", "hook": "Seven slips make people stop listening." },
+    { "angle": "Contrarian", "hook": "The pause drill beats every speaking tip." }
+  ],
+  "thread": [
+    { "text": "My father drove a night bus for thirty years. He hummed at every red light." },
+    { "text": "I rode with him every Friday when I was nine." },
+    { "text": "At 25 seconds I started humming in the corridor." },
+    { "text": "Research shows we trust people with lower voices when we first meet them." },
+    { "text": "Seven slips make people stop listening: gossip, judging, negativity, complaining, excuses, embellishment, dogmatism." },
+    { "text": "The word is calm. Clarity, anchor, listening, measure." },
+    { "text": "A study from Harvard found that a two second pause lifts recall by 40%." }
+  ],
+  "linkedin": "I used to shake before every talk.\n\nMy father drove a night bus for thirty years, and he hummed at red lights.\n\nHere are the seven slips that make people stop listening:\n\n1. Gossip\n2. Judging\n3. Negativity\n4. Complaining\n5. Excuses\n6. Embellishment\n\nThe fix spells calm: clarity, anchor, listening, measure.",
+  "clips": [
+    { "startSec": 0, "timestamp": "0:00", "headline": "The six warm-ups", "quote": "I'm going to show you the six warm-up exercises I use before every talk", "verification": "Verified" },
+    { "startSec": 52, "timestamp": "0:52", "headline": "Seven slips", "quote": "Gossip, which is talking about someone who is not in the room.", "verification": "Verified" }
+  ],
+  "newsletter": "Subject: Voice tips\n\nYou must warm up before you speak. You should hum at red lights, as my father did on his night bus.\n\nYou need to avoid the seven slips. You must stop gossiping, judging and complaining.\n\n- Hum before every talk\n- Pause for two seconds\n- Spell calm in your head"
+}

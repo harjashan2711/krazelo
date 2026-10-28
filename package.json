@@ -13,10 +13,12 @@
     "e2e": "node scripts/e2e-live.mjs",
     "evals:fetch": "node scripts/evals-fetch.mjs",
     "evals": "vitest run --config vitest.evals.config.ts",
-    "evals:accept": "node scripts/evals-accept.mjs"
+    "evals:accept": "node scripts/evals-accept.mjs",
+    "evals:compare": "node scripts/evals-compare.mjs"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.104",
+    "@ai-sdk/groq": "^4.0.72",
     "@base-ui/react": "^1.9.0",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.118.0",
