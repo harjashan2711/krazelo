@@ -1,5 +1,3 @@
-import { ChevronDown } from "lucide-react";
-
 const QUESTIONS: Array<{ q: string; a: string }> = [
   {
     q: "Which videos work?",
@@ -21,25 +19,32 @@ const QUESTIONS: Array<{ q: string; a: string }> = [
     q: "Can I upload audio or video files?",
     a: "Not yet. Uploads are planned for the Creator and Pro plans. Today you can paste a YouTube link or a transcript.",
   },
+  {
+    q: "Can I edit what it writes?",
+    a: "Yes. Every post is edited in place, and Refine rewrites a single post from what was said, with undo and redo if you change your mind.",
+  },
+  {
+    q: "Does it post for me?",
+    a: "No. You copy each post, or open it ready to send in X or LinkedIn, and publish it yourself.",
+  },
+  {
+    q: "Can I share a draft?",
+    a: "A share link holds the posts inside the link itself, so nothing is stored on our servers and a link cannot be revoked once you have sent it.",
+  },
 ];
 
-export function Faq() {
+export function Notes() {
   return (
-    <section id="faq" className="mx-auto w-full max-w-[1180px] px-4 py-20 sm:px-6 lg:px-8">
-      <div className="grid gap-10 md:grid-cols-12 md:gap-12">
-        <div className="md:col-span-5">
-          <p className="text-sm font-medium text-accent">FAQ</p>
-          <h2 className="display mt-3 text-[clamp(2.25rem,5vw,4rem)]">Questions, answered plainly.</h2>
-        </div>
-        <div className="card divide-y px-6 md:col-span-7">
+    <section id="faq" aria-labelledby="faq-h" className="pr-sec">
+      <div className="pr-grid">
+        <h2 id="faq-h" className="pr-faq-h" data-r>
+          Questions, answered plainly.
+        </h2>
+        <div className="pr-faq" data-r="2">
           {QUESTIONS.map((item) => (
-            <details key={item.q} className="group py-1">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-[var(--radius-control)] py-4 text-lg font-medium [&::-webkit-details-marker]:hidden">
-                {item.q}
-                <ChevronDown className="size-5 shrink-0 text-muted transition-transform duration-200 group-open:rotate-180" aria-hidden="true" />
-              </summary>
-              <p className="max-w-[60ch] pb-5 text-base leading-relaxed text-muted">{item.a}</p>
-            </details>
+            <p key={item.q}>
+              <b>{item.q}</b> {item.a}
+            </p>
           ))}
         </div>
       </div>

@@ -239,3 +239,15 @@ Entrances use `.settle` and `.rise` (a short upward fade, 420 to 700ms, `cubic-b
 - Don't add a second accent colour, or use status colours as decoration.
 - Don't invent customer counts, logos, ratings or speed claims. The sample talk is labelled synthetic.
 - Don't put words in mono, or add all-caps labels.
+
+## Landing page: "The printed annual" (2026-10-28)
+
+The landing page (`app/page.tsx`, `components/print/`) is deliberately a separate system from Lit Stage. It was dealt by taste-skill (direction `editorial-report`, seed 310690689; full sheet in `docs/landing-direction-sheet.md`) and built under Impeccable's rules. Everything is scoped under `.pr` in `components/print/print.css`, so the studio, login and legal pages keep Lit Stage.
+
+- **Idea:** the transcript becomes the printed page. A strict axis at 42% of the width; headings start on it; side notes in the zone to its left.
+- **Palette:** white `#fff`, grey `#f3f3f3`, ink `#232323`, mint `#a1ffcb` (fills and the action only, never text).
+- **Type:** Erode only (Fontshare link in `app/page.tsx`), five sizes. The product fragments (`data-ui`) keep their own components but their font variables are remapped to Erode inside `.pr`.
+- **No** gradients, glow, shadows at rest, mono, eyebrows, index numbers, hairlines, glass or rounded corners on this page. Square corners are set through `--radius-*: 0` in `.pr`.
+- **Pictures:** four archival pictures and one clip, credited in the footer. `public/landing/credits.json` has the sources.
+- **Redraws:** pricing uses `pricing-large-typographic-table` (three plans cannot sit in two fields); footer is mint, not inverted ink, so it reads apart from the ink close above it.
+- **Motion:** masked headline on load; scroll-driven entrances and chapter growth are CSS only (`animation-timeline: view()`), so nothing stays hidden if scripting fails.

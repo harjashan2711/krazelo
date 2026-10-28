@@ -1,26 +1,32 @@
-import { Faq } from "@/components/landing/Faq";
-import { FinalCta } from "@/components/landing/FinalCta";
-import { Hero } from "@/components/landing/Hero";
-import { HowItWorks } from "@/components/landing/HowItWorks";
-import { Pricing } from "@/components/landing/Pricing";
-import { Showcase } from "@/components/landing/Showcase";
-import { SiteFooter, SiteHeader } from "@/components/landing/SiteChrome";
-import { Trust } from "@/components/landing/Trust";
+import { Chapters } from "@/components/print/Chapters";
+import { Close } from "@/components/print/Close";
+import { Flow } from "@/components/print/Flow";
+import { Footer } from "@/components/print/Footer";
+import { Hero } from "@/components/print/Hero";
+import { Live } from "@/components/print/Live";
+import { Notes } from "@/components/print/Notes";
+import { Plans } from "@/components/print/Plans";
+import { QuoteCheck } from "@/components/print/QuoteCheck";
+import "@/components/print/print.css";
 
 export default function LandingPage() {
   return (
-    <>
-      <SiteHeader />
-      <main>
+    <div className="pr">
+      {/* Erode, from Fontshare: the one typeface of this page. */}
+      <link rel="preconnect" href="https://api.fontshare.com" />
+      <link rel="preconnect" href="https://cdn.fontshare.com" crossOrigin="" />
+      <link href="https://api.fontshare.com/v2/css?f[]=erode@400,500,600&display=swap" rel="stylesheet" precedence="default" />
+      <main className="pr-main">
         <Hero />
-        <HowItWorks />
-        <Showcase />
-        <Trust />
-        <Pricing />
-        <Faq />
-        <FinalCta />
+        <Live />
+        <Flow />
+        <Chapters />
+        <QuoteCheck />
+        <Plans />
+        <Notes />
+        <Close />
       </main>
-      <SiteFooter />
-    </>
+      <Footer />
+    </div>
   );
 }
