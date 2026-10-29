@@ -14,11 +14,14 @@ export function Logo({
   height = 26,
   className,
   hidden,
+  suppressHydrationWarning,
 }: {
   tone?: "light" | "dark";
   height?: number;
   className?: string;
   hidden?: boolean;
+  /** For a logo whose `hidden` a script may flip before React hydrates (the landing header). */
+  suppressHydrationWarning?: boolean;
 }) {
   return (
     <Image
@@ -28,6 +31,7 @@ export function Logo({
       height={height}
       className={className}
       hidden={hidden}
+      suppressHydrationWarning={suppressHydrationWarning}
       unoptimized
       loading="eager"
     />

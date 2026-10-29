@@ -16,7 +16,7 @@ const QUESTIONS: Array<{ q: string; a: string }> = [
   },
   {
     q: "Where does my text go?",
-    a: "Transcripts and any voice sample you add are sent to Google's Gemini API to write the posts. Your saved history stays in your own browser on this device. There are no accounts yet, so nothing is stored on our servers.",
+    a: "Transcripts and any voice sample you add go to an AI model to write the posts: Google's Gemini, or Groq when it is the writer. Your history is saved in your browser. If you sign in, your saved sets are also kept in your account, on Supabase, so they show up on your other devices. Stay signed out and nothing you make is stored on our servers.",
   },
   {
     q: "Can I upload audio or video files?",

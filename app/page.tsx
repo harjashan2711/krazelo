@@ -8,7 +8,10 @@ import { HowBand } from "@/components/site/HowBand";
 import { Nav } from "@/components/site/Nav";
 import { Pricing } from "@/components/site/Pricing";
 import { Creators } from "@/components/site/Creators";
+import type { Metadata } from "next";
 import "@/components/site/site.css";
+
+export const metadata: Metadata = { alternates: { canonical: "/" } };
 
 export default function LandingPage() {
   return (

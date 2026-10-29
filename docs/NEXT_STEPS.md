@@ -1,8 +1,8 @@
 # Next steps (handoff)
 
-Last updated 2026-10-29. Read this first when picking the work back up. Everything listed as done is in the
-working tree but **not committed**: nothing has been committed or pushed since `f3850b5`, and nothing is to be
-committed or pushed unless the owner asks.
+Last updated 2026-10-29. Read this first when picking the work back up. The motion pass is committed as `ef576a5`
+and the browser-audit fixes on top of it; nothing has been pushed. Nothing is to be committed or pushed unless the
+owner asks.
 
 Standing rules for every task: don't touch generation logic, prompts' behaviour, APIs, auth or billing; never
 print or log secrets or env values; free tiers only; no invented customers, numbers or logos (the sample talk is
@@ -10,7 +10,7 @@ synthetic and labelled so); stop and wait for approval after each reported pass.
 
 ## Waiting on the owner
 
-0. The motion pass was **approved on 2026-10-29** (uncommitted, like everything since `f3850b5`). Open from it: whether to
+0. The motion pass was **approved and committed on 2026-10-29** (`ef576a5`). Open from it: whether to
    pin the headline font's optical size (77 KB to 41 KB), and mobile Lighthouse 86 vs the 90 target (app-wide floor).
 1. **Approval of the "Krazelo vibe" pass**: vintage photos removed, CSS-only hero visual, two Pexels creator
    photos, Bricolage headings, devIndicators off, header-logo fix. Details in the memory note and in
@@ -21,7 +21,12 @@ synthetic and labelled so); stop and wait for approval after each reported pass.
    - If Erode is chosen: preload switches automatically, and the Erode licence rule still applies (Erode only
      for our own headings and copy; anything a user brings, generates, edits or shares is set in Geist).
    - If Bricolage is chosen permanently: Erode's files and `@font-face` can be removed.
-3. **Whether to git-ignore `krazelo-brand/`** (the brand source kit in the repo root), as was done for `Erode_Complete/`.
+3. ~~Whether to git-ignore `krazelo-brand/`~~: done, it is in `.gitignore` (2026-10-29).
+
+## Before launch
+
+- Add account-deletion contact email to privacy page
+- Replace Stripe billing code with Dodo
 
 ## Approved: the motion pass (2026-10-29)
 

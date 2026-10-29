@@ -312,7 +312,7 @@ test.describe("more formats", () => {
     const [download] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: /Download \.md/ }).click()]);
     const md = (await readDownload(download)).toString("utf8");
     expect(md).toContain("## Blog article");
-    expect(md).toContain("### We deleted the setup wizard and activation doubled");
+    expect(md).toContain("### We deleted the setup wizard and activation more than doubled");
   });
 
   test("the menu offers only what has not been added yet", async ({ page }) => {

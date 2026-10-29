@@ -200,6 +200,13 @@
     backdrop-filter: blur(12px);
     box-shadow: 0 1px 0 color-mix(in oklab, var(--ink) 22%, var(--paper));
   }
+  /* With scripting off nothing tracks the scroll, so the header keeps its solid, scrolled look. */
+  @media (scripting: none) {
+    .s-nav {
+      background: color-mix(in oklab, var(--paper) 94%, transparent);
+      box-shadow: 0 1px 0 color-mix(in oklab, var(--ink) 22%, var(--paper));
+    }
+  }
   /* Over a dark section: that section's colour, light text, a light hairline. */
   .s-nav:is([data-tone="forest"], [data-tone="ink"]) {
     color: #f4f3ee;

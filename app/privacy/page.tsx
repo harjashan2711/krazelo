@@ -2,11 +2,11 @@ import { PRODUCT_NAME } from "@/lib/site";
 import type { Metadata } from "next";
 import { LegalPage } from "@/components/landing/LegalPage";
 
-export const metadata: Metadata = { title: "Privacy" };
+export const metadata: Metadata = { title: "Privacy", alternates: { canonical: "/privacy" } };
 
 export default function PrivacyPage() {
   return (
-    <LegalPage title="Privacy" updated="26 October 2026">
+    <LegalPage title="Privacy" updated="29 October 2026">
       <p>
         This page explains what {PRODUCT_NAME} does with your data today. It describes how the product actually works,
         not a wish list, and it will be updated before anything changes.
@@ -17,17 +17,19 @@ export default function PrivacyPage() {
         <li>YouTube links and any transcript you paste.</li>
         <li>Optional writing samples you add so posts can match your voice.</li>
         <li>The posts you generate and the edits you make to them.</li>
+        <li>If you sign in: your email address, plus your name and profile picture if you use Google.</li>
       </ul>
 
       <h2>Where it goes</h2>
       <ul>
         <li>
-          Transcripts and voice samples are sent to Google&apos;s Gemini API so that it can write your posts. Google
-          processes them under its own terms. On the free tier Google may use API data to improve its products, so do
-          not paste anything confidential.
+          Transcripts and voice samples go to an AI model so it can write your posts. That is Google&apos;s Gemini
+          API, or Groq when we use it as the writer. If one is unavailable, the other may finish the job. Each processes
+          your text under its own terms. Google may use free-tier API data to improve its products, so do not paste
+          anything confidential.
         </li>
         <li>
-          When a video has no captions, its public YouTube link is sent to the Gemini API so the audio can be
+          When a video has no captions, its public YouTube link goes to the Gemini API so the audio can be
           transcribed.
         </li>
         <li>
@@ -50,22 +52,37 @@ export default function PrivacyPage() {
         included.
       </p>
 
-      <h2>Accounts and payments</h2>
+      <h2>Accounts</h2>
       <p>
-        Accounts and paid plans are not open yet. When they open, this page will say what is stored on our servers, and
-        card details will be handled by Stripe, never by {PRODUCT_NAME}.
+        Signing in is optional. You can sign in with a link sent to your email, or with Google. Supabase runs sign-in
+        and our database. While you are signed in we store:
+      </p>
+      <ul>
+        <li>your email address and plan,</li>
+        <li>a count of the sets of posts you generate, so plan limits can apply,</li>
+        <li>
+          your saved sets (posts, edits and the transcript excerpt kept with them), so they appear on your other
+          devices.
+        </li>
+      </ul>
+      <p>If you stay signed out, nothing you make is stored on our servers.</p>
+
+      <h2>Payments</h2>
+      <p>
+        Paid plans are not open yet. When they open, payments will be handled by Dodo Payments. Your card details will
+        go to Dodo, never to {PRODUCT_NAME}.
       </p>
 
       <h2>Cookies and tracking</h2>
       <p>
-        {PRODUCT_NAME} sets no tracking cookies and runs no advertising. It stores your theme choice in local storage so
-        the page does not flash the wrong theme.
+        {PRODUCT_NAME} sets no tracking cookies and runs no advertising. If you sign in, Supabase sets cookies that keep
+        you signed in. Your theme choice is stored in local storage so the page does not flash the wrong theme.
       </p>
 
       <h2>Your choices</h2>
       <p>
-        You can delete anything saved in the studio at any time. Because there are no accounts yet, there is nothing
-        for us to delete on our side. If that changes you will be able to export and delete your account data.
+        You can delete any saved set in the studio at any time. If you are signed in, it is deleted from your account
+        too.
       </p>
     </LegalPage>
   );

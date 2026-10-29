@@ -71,3 +71,35 @@ test.describe("studio logo", () => {
     await expect.poll(() => shown(page)).toEqual(["/brand/krazelo-logo-on-dark.svg"]);
   });
 });
+
+test.describe("landing header without React", () => {
+  test.use({ viewport: { width: 1280, height: 800 } });
+  const header = (page: Page) =>
+    page.evaluate(() => {
+      const h = document.querySelector<HTMLElement>("header.s-nav")!;
+      return { scrolled: h.dataset.scrolled, tone: h.dataset.tone, bg: getComputedStyle(h).backgroundColor };
+    });
+  const toHow = (page: Page) =>
+    page.evaluate(() => scrollTo({ top: document.querySelector("#how")!.getBoundingClientRect().top + scrollY + 40, behavior: "instant" }));
+
+  test("tracks the scroll and the dark band even when a script chunk fails to load", async ({ page }) => {
+    let n = 0;
+    await page.route(/\/_next\/static\/chunks\/.*\.js/, (r) => (n++ === 0 ? r.fulfill({ status: 404, body: "" }) : r.continue()));
+    await page.goto("/", { waitUntil: "load" });
+    await page.evaluate(() => scrollTo({ top: 400, behavior: "instant" }));
+    await expect.poll(async () => (await header(page)).scrolled).toBe("true");
+    await toHow(page);
+    await expect.poll(async () => (await header(page)).tone).toBe("forest");
+    await expect.poll(() => visibleLogos(page)).toEqual(["/brand/krazelo-logo-on-dark.svg"]);
+  });
+
+  test.describe("with JavaScript off", () => {
+    test.use({ javaScriptEnabled: false });
+    test("keeps a solid header and one logo", async ({ page }) => {
+      await page.goto("/");
+      await toHow(page);
+      expect((await header(page)).bg).not.toBe("rgba(0, 0, 0, 0)");
+      expect(await visibleLogos(page)).toHaveLength(1);
+    });
+  });
+});

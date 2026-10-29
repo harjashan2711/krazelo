@@ -1,8 +1,5 @@
-"use client";
-
 import { Menu } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
 import { Logo } from "./Logo";
 
 const LINKS = [
@@ -19,41 +16,20 @@ type Tone = "light" | "forest" | "ink";
  * section (marked `data-nav-tone`) it takes that section's colour, with light text.
  *
  * `initialTone` is what sits under the header before any script runs, so the first paint is right.
+ * After that, `navScript` (lib/nav-script.ts, inline in the root layout) keeps `data-scrolled`,
+ * `data-tone` and the logos current without waiting for React, so those attributes may differ from
+ * what was rendered: hence `suppressHydrationWarning`.
  */
 export function Nav({ initialTone = "light" }: { initialTone?: Tone }) {
-  const ref = useRef<HTMLElement>(null);
-  const [tone, setTone] = useState<Tone>(initialTone);
-
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const update = () => {
-      el.setAttribute("data-scrolled", String(window.scrollY > 8));
-      const middle = el.offsetHeight / 2;
-      const under = [...document.querySelectorAll<HTMLElement>("[data-nav-tone]")].find((s) => {
-        const r = s.getBoundingClientRect();
-        return r.top <= middle && r.bottom > middle;
-      });
-      setTone((under?.dataset.navTone as Tone | undefined) ?? "light");
-    };
-    update();
-    window.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      window.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, []);
-
-  const dark = tone !== "light";
+  const dark = initialTone !== "light";
   return (
-    <header ref={ref} className="s-nav" data-scrolled="false" data-tone={tone}>
+    <header className="s-nav" data-scrolled="false" data-tone={initialTone} suppressHydrationWarning>
       <div className="s-wrap s-nav-row">
         {/* Both files stay loaded so a swap never flashes, but the `hidden` attribute (not a class in a
             stylesheet that could arrive late or stale) decides which one shows: always exactly one. */}
         <Link href="/" className="s-brand">
-          <Logo hidden={dark} />
-          <Logo tone="dark" hidden={!dark} />
+          <Logo hidden={dark} suppressHydrationWarning />
+          <Logo tone="dark" hidden={!dark} suppressHydrationWarning />
         </Link>
         <nav aria-label="Main" className="s-nav-links">
           {LINKS.map((l) => (

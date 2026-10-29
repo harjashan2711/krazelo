@@ -1,7 +1,11 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter, SiteHeader } from "@/components/landing/SiteChrome";
 import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+
+// The root layout's template adds " · Krazelo".
+export const metadata: Metadata = { title: "Page not found" };
 
 export default function NotFound() {
   return (

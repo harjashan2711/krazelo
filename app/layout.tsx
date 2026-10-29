@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
-import { DISPLAY_FACE, PRODUCT_NAME } from "@/lib/site";
+import { navScript } from "@/lib/nav-script";
+import { DISPLAY_FACE, PRODUCT_NAME, SITE_URL } from "@/lib/site";
 import "./globals.css";
 
 const geist = Geist({
@@ -14,8 +15,6 @@ const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   display: "swap",
 });
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -69,6 +68,8 @@ export default function RootLayout({
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* The landing header's scroll and tone; no-op on pages without it. */}
+        <script dangerouslySetInnerHTML={{ __html: navScript }} />
         {/* The display face is preloaded: every page's first heading is set in it. */}
         <link rel="preload" href={DISPLAY_FONT_FILE[DISPLAY_FACE]} as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
