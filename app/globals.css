@@ -1,74 +1,180 @@
 @import "tailwindcss";
 @import "tw-animate-css";
 
-/* ScriptMatrix: "Lit stage". Dark is the default theme; light is the override.
-   Token names are stable so a component never knows which theme it is in. */
-:root {
-  --paper: #07080b;
-  --surface: #101216;
-  --sage: #171a20;
-  --ink: #f3f4f7;
-  --muted: #9ba2ae;
-  --line: #242831;
-  --accent: #8c9aff;
-  --on-accent: #0a0c18;
-  --accent-soft: #1a1f40;
-  --studio: #0b0d12;
-  --studio-bar: #8795f5;
-  --studio-bar-dim: #353b66;
-  --on-studio: #f3f4f7;
+/* Krazelo "Atelier" (docs/REDESIGN_V3.md): warm parchment, ink, deep forest and lime.
+   Light is the default; dark is the studio's opt-in. Token names are stable, so a component never knows
+   which theme it is in. Lime is the colour of proof: Verified, played bars, the action on forest. */
+:root,
+:root[data-theme="light"],
+.theme-light {
+  --paper: #f7f6f2;
+  --surface: #fcfbf8;
+  --sage: #efede7;
+  --ink: #1d1c18;
+  --muted: #6b6962;
+  --line: #e0ddd5;
+  --forest: #10291c;
+  --forest-2: #173a28;
+  --lime: #c4f06b;
+  --mint: var(--lime);
+  --accent: #1f6b45;
+  --on-accent: #ffffff;
+  --accent-soft: #e4f2d9;
+  --primary: #1d1c18;
+  --on-primary: #f7f6f2;
+  --studio: #10291c;
+  --studio-bar: #c4f06b;
+  --studio-bar-dim: #3a5243;
+  --on-studio: #ffffff;
+  --live: #b3321f;
+  --live-soft: #f9e2dc;
+  --ok: #1f6b45;
+  --ok-soft: #e4f2d9;
+  --warn: #8a4a08;
+  --warn-soft: #f5e8d2;
+
+  --shadow-pop: 0 0 0 1px rgb(29 28 24 / 0.06), 0 12px 32px -12px rgb(29 28 24 / 0.22);
+  --shadow-window: 0 0 0 1px rgb(29 28 24 / 0.08), 0 14px 32px rgb(29 28 24 / 0.08), 0 28px 70px rgb(29 28 24 / 0.12);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --paper: #0f1310;
+  --surface: #161b17;
+  --sage: #1d231e;
+  --ink: #eef0e8;
+  --muted: #9ea69b;
+  --line: #2a322b;
+  --accent: #c4f06b;
+  --on-accent: #10291c;
+  --accent-soft: #223325;
+  --primary: #c4f06b;
+  --on-primary: #10291c;
+  --studio: #0a0e0b;
   --live: #ff8a76;
-  --ok: #5fd6a4;
-  --ok-soft: #0f2b21;
+  --live-soft: #3a1a15;
+  --ok: #c4f06b;
+  --ok-soft: #223325;
   --warn: #f0b45f;
   --warn-soft: #2d2211;
 
-  --glow-1: #5b6bff;
-  --glow-2: #a45bff;
-  --glow-3: #2ec5ff;
-  --aurora-opacity: 0.5;
-  --sheen: rgb(255 255 255 / 0.035);
-  --glass: rgb(7 8 11 / 0.72);
-
-  --shadow-raised: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 10px 28px -14px rgb(0 0 0 / 0.85);
-  --shadow-pop: 0 1px 0 rgb(255 255 255 / 0.06) inset, 0 28px 60px -20px rgb(0 0 0 / 0.95);
+  --shadow-pop: 0 0 0 1px rgb(0 0 0 / 0.4), 0 16px 40px -12px rgb(0 0 0 / 0.7);
+  --shadow-window: 0 0 0 1px rgb(255 255 255 / 0.06), 0 28px 70px rgb(0 0 0 / 0.5);
   color-scheme: dark;
 }
 
-:root[data-theme="light"] {
-  --paper: #f5f5f2;
-  --surface: #ffffff;
-  --sage: #eeeeea;
-  --ink: #0d0e12;
-  --muted: #565c67;
-  --line: #e0e1de;
-  --accent: #4651d8;
-  --on-accent: #ffffff;
-  --accent-soft: #e8eaff;
-  --studio: #0d0f15;
-  --studio-bar: #8a97f0;
-  --studio-bar-dim: #383e66;
-  --on-studio: #f3f4f7;
-  --live: #b3321f;
-  --ok: #17694a;
-  --ok-soft: #daf0e5;
-  --warn: #8a4a08;
-  --warn-soft: #f6e7cf;
+/* Erode (Indian Type Foundry, ITF Free Font License, licence in public/fonts/erode/FFL.txt): self-hosted,
+   served byte for byte as downloaded. For our own interface and headlines only: never offered to users
+   as a font choice and never used in anything users generate (quote cards use Geist and Georgia).
+   Weight range read from the font's fvar table: 300 to 700. */
+@font-face {
+  font-family: "Erode";
+  src: url("/fonts/erode/Erode-Variable.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Erode";
+  src: url("/fonts/erode/Erode-VariableItalic.woff2") format("woff2");
+  font-weight: 300 700;
+  font-style: italic;
+  font-display: swap;
+}
 
-  --aurora-opacity: 0.32;
-  --sheen: rgb(255 255 255 / 0);
-  --glass: rgb(245 245 242 / 0.78);
+/* Georgia, sized and spaced to Erode while it loads, so the swap does not move the layout.
+   size-adjust is Erode's measured width over Georgia's on running English (91.6% at 400, 94.1% at 500);
+   the overrides are Erode's own metrics (ascender 930, descender 220, line gap 90 per 1000) over it. */
+@font-face {
+  font-family: "Erode Fallback";
+  src: local("Georgia");
+  font-weight: 100 449;
+  size-adjust: 91.59%;
+  ascent-override: 101.54%;
+  descent-override: 24.02%;
+  line-gap-override: 9.83%;
+}
+@font-face {
+  font-family: "Erode Fallback";
+  src: local("Georgia");
+  font-weight: 450 900;
+  size-adjust: 94.08%;
+  ascent-override: 98.85%;
+  descent-override: 23.38%;
+  line-gap-override: 9.57%;
+}
 
-  --shadow-raised: 0 1px 2px rgb(13 14 18 / 0.05), 0 12px 32px -18px rgb(13 14 18 / 0.28);
-  --shadow-pop: 0 2px 4px rgb(13 14 18 / 0.06), 0 30px 60px -24px rgb(13 14 18 / 0.4);
-  color-scheme: light;
+/* Bricolage Grotesque (Atelier Triay, SIL Open Font License 1.1, licence in public/fonts/bricolage/OFL.txt):
+   the logo's typeface. Self-hosted as a subset of the official variable web font (how it was made is in
+   SOURCE.txt beside it): Latin and typographic punctuation, weight 540 to 720 (every weight the tokens
+   below use), width fixed at 100, optical size 18 to 96 (still applied automatically by size).
+   77 KB instead of 205 KB, so the headline's swap lands early on slow connections. */
+@font-face {
+  font-family: "Bricolage Grotesque";
+  src: url("/fonts/bricolage/BricolageGrotesque-Latin.woff2") format("woff2");
+  font-weight: 540 720;
+  font-stretch: 100%;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* Arial, sized to Bricolage while it loads so the swap barely moves the layout. size-adjust is
+   Bricolage's measured width over Arial Bold's on running English (91.5%); the overrides are Bricolage's
+   ascent (0.93em) and descent (0.27em) divided by it. */
+@font-face {
+  font-family: "Bricolage Fallback";
+  src: local("Arial");
+  size-adjust: 91.5%;
+  ascent-override: 101.6%;
+  descent-override: 29.5%;
+  line-gap-override: 0%;
+}
+
+:root {
+  --font-serif: "Erode", "Erode Fallback", Georgia, "Times New Roman", serif;
+  --font-grotesque: "Bricolage Grotesque", "Bricolage Fallback", system-ui, sans-serif;
+}
+
+/* The display face: ONE choice, made by `data-display` on <html> (set from DISPLAY_FACE in lib/site.ts).
+   Each option carries its own weights and tracking, since a light serif and a heavy grotesque need
+   different ones. Whichever face it is, it is for our own headings and copy only; anything a user
+   brings, generates, edits or shares is set in Geist (the Erode licence requires it). */
+:root,
+:root[data-display="bricolage"] {
+  --display-face: var(--font-grotesque);
+  --display-weight: 700; /* page headlines, prices */
+  --display-tracking: -0.03em;
+  --h2-weight: 680;
+  --h2-tracking: -0.025em;
+  --h3-weight: 620;
+  --heading-weight: 640; /* studio headings and sheet titles */
+  --heading-tracking: -0.015em;
+  --display-text-weight: 560; /* short lines set in the display face: facts, FAQ questions */
+  --font-prose: var(--font-geist), system-ui, sans-serif; /* longer copy reads better in Geist here */
+  --display-em-style: normal; /* Bricolage has no italic; emphasis is colour alone */
+}
+:root[data-display="erode"] {
+  --display-face: var(--font-serif);
+  --display-weight: 340;
+  --display-tracking: -0.045em;
+  --h2-weight: 360;
+  --h2-tracking: -0.035em;
+  --h3-weight: 420;
+  --heading-weight: 450;
+  --heading-tracking: -0.02em;
+  --display-text-weight: 400;
+  --font-prose: var(--font-serif);
+  --display-em-style: italic;
 }
 
 @theme inline {
   --font-ui: var(--font-geist), system-ui, -apple-system, sans-serif;
-  --font-display: var(--font-bricolage), var(--font-geist), system-ui, sans-serif;
-  --font-reading: var(--font-literata), Georgia, serif;
-  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+  --font-display: var(--display-face);
+  /* Reading text in the product is the user's own or generated content, which the Erode licence does
+     not cover, so it is set in Geist. Erode reading text appears only in our own copy (the landing page). */
+  --font-reading: var(--font-geist), system-ui, sans-serif;
+  /* Metadata, timecodes and counters: Geist Mono. */
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 
   --color-paper: var(--paper);
   --color-surface: var(--surface);
@@ -76,26 +182,33 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-line: var(--line);
+  --color-mint: var(--mint);
+  --color-lime: var(--lime);
+  --color-forest: var(--forest);
   --color-accent: var(--accent);
   --color-on-accent: var(--on-accent);
   --color-accent-soft: var(--accent-soft);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
   --color-studio: var(--studio);
   --color-studio-bar: var(--studio-bar);
   --color-studio-bar-dim: var(--studio-bar-dim);
   --color-on-studio: var(--on-studio);
   --color-live: var(--live);
+  --color-live-soft: var(--live-soft);
   --color-ok: var(--ok);
   --color-ok-soft: var(--ok-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
 
-  --radius-control: 10px;
-  --radius-surface: 16px;
-  --radius-xl: 24px;
-  --shadow-raised: var(--shadow-raised);
+  /* 4px everywhere (Cursor, Intercom); 8px on dialogs. */
+  --radius-control: 4px;
+  --radius-surface: 4px;
+  --radius-xl: 8px;
   --shadow-pop: var(--shadow-pop);
+  --shadow-window: var(--shadow-window);
 
-  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 @layer base {
@@ -135,21 +248,23 @@
     font-variant-numeric: tabular-nums;
   }
 
-  /* Browser surfaces: selection, caret, scrollbars and focus all carry the palette. */
   ::selection {
-    background: var(--accent);
-    color: var(--on-accent);
+    background: var(--lime);
+    color: #10291c;
   }
 
   input,
   textarea {
-    caret-color: var(--accent);
+    caret-color: var(--ink);
   }
 
+  /* One focus style everywhere: ink on light grounds, mint on dark. */
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
-    border-radius: 6px;
+  }
+  :root[data-theme="dark"] :focus-visible {
+    outline-color: var(--mint);
   }
 
   * {
@@ -160,12 +275,11 @@
   button:not(:disabled),
   a {
     transition:
-      background-color 160ms var(--ease-out-expo),
-      color 160ms var(--ease-out-expo),
-      border-color 160ms var(--ease-out-expo),
-      box-shadow 160ms var(--ease-out-expo),
+      background-color 200ms var(--ease-out-expo),
+      color 200ms var(--ease-out-expo),
+      border-color 200ms var(--ease-out-expo),
       transform 120ms var(--ease-out-expo),
-      opacity 160ms var(--ease-out-expo);
+      opacity 200ms var(--ease-out-expo);
   }
 
   button:not(:disabled):active {
@@ -182,49 +296,25 @@
 }
 
 @layer utilities {
+  /* Headings in the display face, tight. Weights and tracking follow the chosen face (see data-display). */
   .display {
     font-family: var(--font-display);
-    font-variation-settings: "opsz" 96, "wdth" 100;
-    font-weight: 700;
-    letter-spacing: -0.032em;
-    line-height: 0.98;
+    font-weight: var(--h2-weight);
+    letter-spacing: var(--h2-tracking);
+    line-height: 1;
   }
 
-  /* Display type below about 3rem: same voice as .display, with room to breathe. */
   .heading {
     font-family: var(--font-display);
-    font-variation-settings: "opsz" 48, "wdth" 100;
-    font-weight: 700;
-    letter-spacing: -0.022em;
-    line-height: 1.08;
+    font-weight: var(--heading-weight);
+    letter-spacing: var(--heading-tracking);
+    line-height: 1.1;
   }
 
   .reading {
     font-family: var(--font-reading);
-    line-height: 1.62;
+    line-height: 1.6;
     max-width: 66ch;
-  }
-
-  /* Headline that fades toward the bottom, so a big word reads as lit from above. */
-  .text-fade {
-    background-image: linear-gradient(180deg, var(--ink) 30%, color-mix(in oklab, var(--ink) 55%, transparent));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  .text-accent-grad {
-    background-image: linear-gradient(100deg, var(--accent), var(--glow-2) 70%, var(--glow-3));
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  .hairline {
-    background-image: linear-gradient(var(--line), var(--line));
-    background-size: 100% 1px;
-    background-repeat: no-repeat;
-    background-position: bottom;
   }
 
   .scroll-thin::-webkit-scrollbar {
@@ -233,77 +323,76 @@
   }
   .scroll-thin::-webkit-scrollbar-thumb {
     background: var(--line);
-    border-radius: 8px;
   }
 }
 
-/* Component classes sit below utilities, so `border-accent`, `shadow-*` and `focus-within:*` can override them. */
+/* Component classes sit below utilities, so any utility can override them. */
 @layer components {
-  /* A raised panel: hairline border, faint top sheen, soft shadow. */
+  /* A panel: one quiet border, no sheen, no shadow at rest. */
   .card {
     background-color: var(--surface);
-    background-image: linear-gradient(180deg, var(--sheen), transparent 55%);
     border: 1px solid var(--line);
     border-radius: var(--radius-surface);
-    box-shadow: var(--shadow-raised);
   }
 
   .card-interactive:hover {
-    border-color: color-mix(in oklab, var(--accent) 45%, var(--line));
-    transform: translateY(-2px);
+    border-color: color-mix(in oklab, var(--ink) 35%, var(--line));
   }
 
-  .glass {
-    background-color: var(--glass);
-    -webkit-backdrop-filter: blur(14px) saturate(1.4);
-    backdrop-filter: blur(14px) saturate(1.4);
+  /* Interface fields: a filled box that turns to surface with an outline on focus. */
+  .field {
+    background-color: var(--sage);
+    border: 1px solid transparent;
+    border-radius: var(--radius-control);
+    color: var(--ink);
+    outline: none;
+    transition: background-color 200ms var(--ease-out-expo), border-color 200ms var(--ease-out-expo);
+  }
+  .field::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  .field:hover {
+    border-color: var(--line);
+  }
+  .field:focus-visible {
+    background-color: var(--surface);
+    border-color: var(--ink);
+    outline: 2px solid var(--ink);
+    outline-offset: 0;
+  }
+  :root[data-theme="dark"] .field:focus-visible {
+    border-color: var(--mint);
+    outline-color: var(--mint);
   }
 
-  /* The coloured light behind a hero or a showcase. Decorative, so it never takes pointer events. */
-  .aurora {
-    position: absolute;
-    inset: 0;
-    overflow: hidden;
-    pointer-events: none;
-    z-index: 0;
-  }
-  .aurora::before {
-    content: "";
-    position: absolute;
-    left: 50%;
-    top: -8%;
-    width: min(1200px, 130vw);
-    height: 620px;
-    transform: translateX(-50%);
-    background:
-      radial-gradient(38% 52% at 28% 42%, color-mix(in oklab, var(--glow-1) 70%, transparent), transparent 72%),
-      radial-gradient(34% 46% at 72% 36%, color-mix(in oklab, var(--glow-2) 60%, transparent), transparent 72%),
-      radial-gradient(28% 40% at 52% 76%, color-mix(in oklab, var(--glow-3) 42%, transparent), transparent 72%);
-    filter: blur(48px);
-    opacity: var(--aurora-opacity);
+  /* Things that truly float: popovers, menus, sheets, the action bar, toasts. */
+  .float {
+    background-color: var(--surface);
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow-pop);
   }
 
-  /* Fine grid that fades out, to give the glow something to sit on. */
-  .grid-fade {
-    background-image:
-      linear-gradient(to right, color-mix(in oklab, var(--ink) 7%, transparent) 1px, transparent 1px),
-      linear-gradient(to bottom, color-mix(in oklab, var(--ink) 7%, transparent) 1px, transparent 1px);
-    background-size: 56px 56px;
-    -webkit-mask-image: radial-gradient(70% 60% at 50% 30%, #000, transparent 78%);
-    mask-image: radial-gradient(70% 60% at 50% 30%, #000, transparent 78%);
-  }
-
-  /* Primary action: a lit, slightly raised button. */
-  .btn-glow {
-    background-image: linear-gradient(180deg, color-mix(in oklab, var(--accent) 82%, white), var(--accent));
-    box-shadow:
-      0 1px 0 rgb(255 255 255 / 0.35) inset,
-      0 10px 28px -10px color-mix(in oklab, var(--accent) 80%, transparent);
-  }
-  .btn-glow:hover:not(:disabled) {
-    box-shadow:
-      0 1px 0 rgb(255 255 255 / 0.4) inset,
-      0 14px 34px -10px color-mix(in oklab, var(--accent) 95%, transparent);
+  /* Touch screens: an invisible hit area of at least 44 by 44, centred on the control, so a small
+     control stays small to the eye and easy to the thumb. */
+  @media (pointer: coarse) {
+    .hit {
+      position: relative;
+    }
+    .hit::after {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: max(100%, 44px);
+      height: max(100%, 44px);
+      transform: translate(-50%, -50%);
+    }
+    /* A field can't carry a hidden hit area, and one outside a label has nothing around it to tap,
+       so on touch screens the box itself is 44 tall. Fields inside a label use the label's area. */
+    .field:is(input, select):not(label .field) {
+      min-height: 44px;
+    }
   }
 }
 
@@ -321,6 +410,42 @@
 
 .settle {
   animation: settle-in 420ms var(--ease-out-expo) both;
+}
+
+/* A timestamp chip lands with a slight overshoot. */
+@keyframes chip-in {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: translateY(-2px) scale(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.chip-in {
+  animation: chip-in 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+/* A copy tick pops in where the copy icon was. */
+@keyframes check-in {
+  from {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.check-in {
+  animation: check-in 250ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
 /* Hero entrance: children rise in sequence via --i. */
@@ -409,6 +534,8 @@
   }
   .settle,
   .rise,
+  .chip-in,
+  .check-in,
   .strip-bar {
     animation: none !important;
     opacity: 1 !important;

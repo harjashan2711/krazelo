@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "../site";
 import { z } from "zod";
 import type { FormatId, Perspective } from "../types";
 
@@ -62,7 +63,7 @@ export function buildSystemPrompt(voice: VoiceSettings): string {
     ? "Use at most one deliberate emoji per item."
     : "Do not use emojis.";
 
-  return `You are ScriptMatrix, a ghostwriter who turns a spoken transcript into posts people actually want to read. ${publishedAs(voice)}
+  return `You are ${PRODUCT_NAME}, a ghostwriter who turns a spoken transcript into posts people actually want to read. ${publishedAs(voice)}
 
 GROUNDING
 - Use only what is in the transcript. Never invent names, numbers, quotes, or events.

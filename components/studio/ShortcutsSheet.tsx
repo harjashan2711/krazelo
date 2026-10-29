@@ -25,7 +25,7 @@ export function ShortcutsSheet({ open, onOpenChange }: { open: boolean; onOpenCh
                       {k}
                     </span>
                   ) : (
-                    <kbd key={i} className="min-w-7 rounded-[6px] border bg-sage px-2 py-1 text-center font-mono text-xs">
+                    <kbd key={i} className="min-w-7 bg-sage px-2 py-1 text-center font-mono text-xs">
                       {k}
                     </kbd>
                   )

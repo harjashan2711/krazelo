@@ -20,7 +20,7 @@ export function PopoverContent({
       <PopoverPrimitive.Positioner align={align} side={side} sideOffset={sideOffset} className="z-50">
         <PopoverPrimitive.Popup
           className={cn(
-            "card w-[min(22rem,calc(100vw-2rem))] origin-[var(--transform-origin)] p-1.5 shadow-[var(--shadow-pop)] outline-none transition-[opacity,transform] duration-150 ease-[var(--ease-out-expo)] data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
+            "float w-[min(22rem,calc(100vw-2rem))] origin-[var(--transform-origin)] p-1.5 outline-none transition-[opacity,transform] duration-150 ease-[var(--ease-out-expo)] data-[ending-style]:scale-95 data-[ending-style]:opacity-0 data-[starting-style]:scale-95 data-[starting-style]:opacity-0",
             className
           )}
           {...props}

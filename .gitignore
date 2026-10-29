@@ -58,3 +58,9 @@ next-env.d.ts
 # taste-skill working files (screenshots, inspector reports)
 .taste-skill/
 .next-start.log
+
+# The full Erode kit from Fontshare. Only the two variable woff2 files and FFL.txt are used, from public/fonts/erode/.
+Erode_Complete/
+
+# Krazelo brand source kit (local reference only)
+krazelo-brand/

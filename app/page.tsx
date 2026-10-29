@@ -1,30 +1,28 @@
-import { Chapters } from "@/components/print/Chapters";
-import { Close } from "@/components/print/Close";
-import { Flow } from "@/components/print/Flow";
-import { Footer } from "@/components/print/Footer";
-import { Hero } from "@/components/print/Hero";
-import { Live } from "@/components/print/Live";
-import { Notes } from "@/components/print/Notes";
-import { Plans } from "@/components/print/Plans";
-import { QuoteCheck } from "@/components/print/QuoteCheck";
-import "@/components/print/print.css";
+import { CloseBand } from "@/components/site/CloseBand";
+import { Facts } from "@/components/site/Facts";
+import { Faq } from "@/components/site/Faq";
+import { Features } from "@/components/site/Features";
+import { Footer } from "@/components/site/Footer";
+import { Hero } from "@/components/site/Hero";
+import { HowBand } from "@/components/site/HowBand";
+import { Nav } from "@/components/site/Nav";
+import { Pricing } from "@/components/site/Pricing";
+import { Creators } from "@/components/site/Creators";
+import "@/components/site/site.css";
 
 export default function LandingPage() {
   return (
-    <div className="pr">
-      {/* Erode, from Fontshare: the one typeface of this page. */}
-      <link rel="preconnect" href="https://api.fontshare.com" />
-      <link rel="preconnect" href="https://cdn.fontshare.com" crossOrigin="" />
-      <link href="https://api.fontshare.com/v2/css?f[]=erode@400,500,600&display=swap" rel="stylesheet" precedence="default" />
-      <main className="pr-main">
+    <div className="s-page theme-light">
+      <Nav />
+      <main>
         <Hero />
-        <Live />
-        <Flow />
-        <Chapters />
-        <QuoteCheck />
-        <Plans />
-        <Notes />
-        <Close />
+        <Facts />
+        <Features />
+        <HowBand />
+        <Creators />
+        <Pricing />
+        <Faq />
+        <CloseBand />
       </main>
       <Footer />
     </div>

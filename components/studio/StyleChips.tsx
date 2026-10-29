@@ -27,7 +27,7 @@ function Chip({ icon, label, value, dimmed }: { icon: React.ReactNode; label: st
   return (
     <span
       className={cn(
-        "inline-flex h-9 items-center gap-2 rounded-full border bg-sage/60 pl-3 pr-2.5 text-sm hover:border-[color-mix(in_oklab,var(--ink)_28%,var(--line))] hover:bg-sage",
+        "inline-flex h-9 items-center gap-2 border border-transparent bg-sage pl-3 pr-2.5 text-sm hover:border-[color-mix(in_oklab,var(--ink)_35%,var(--line))] pointer-coarse:h-11",
         dimmed && "opacity-60"
       )}
     >
@@ -106,7 +106,7 @@ export function StyleChips({ video }: { video?: VideoSetting }) {
   return (
     <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Style">
       <Popover {...menu("tone")}>
-        <PopoverTrigger aria-label={`Tone: ${toneLabel(prefs.tone)}`} className="rounded-full">
+        <PopoverTrigger aria-label={`Tone: ${toneLabel(prefs.tone)}`}>
           <Chip icon={<Pencil />} label="Tone" value={toneLabel(prefs.tone)} dimmed={Boolean(active)} />
         </PopoverTrigger>
         <PopoverContent>
@@ -121,7 +121,7 @@ export function StyleChips({ video }: { video?: VideoSetting }) {
                 }} />
             ))}
           </div>
-          <label className="mt-1 flex items-center gap-2.5 border-t px-3 pb-2 pt-3 text-sm">
+          <label className="mt-1 flex items-center gap-2.5 border-t px-3 pb-2 pt-3 text-sm pointer-coarse:min-h-11">
             <input
               type="checkbox"
               checked={prefs.includeEmojis}
@@ -134,7 +134,7 @@ export function StyleChips({ video }: { video?: VideoSetting }) {
       </Popover>
 
       <Popover {...menu("audience")}>
-        <PopoverTrigger aria-label={`Audience: ${audienceLabel(prefs.audience)}`} className="rounded-full">
+        <PopoverTrigger aria-label={`Audience: ${audienceLabel(prefs.audience)}`}>
           <Chip icon={<Users />} label="For" value={audienceLabel(prefs.audience)} />
         </PopoverTrigger>
         <PopoverContent>
@@ -153,7 +153,7 @@ export function StyleChips({ video }: { video?: VideoSetting }) {
         <Popover {...menu("video")}>
           <PopoverTrigger
             aria-label={`Whose video: ${video.choice === "auto" ? "Auto, " : ""}${VIDEO_LABEL[video.perspective]}`}
-            className="rounded-full"
+           
           >
             <Chip
               icon={<Video />}
@@ -202,7 +202,7 @@ export function StyleChips({ video }: { video?: VideoSetting }) {
                   onChange={(e) => video.onSpeaker(e.target.value)}
                   maxLength={80}
                   placeholder="Julian Treasure"
-                  className="h-10 w-full rounded-[var(--radius-control)] border bg-paper px-3 text-sm placeholder:text-muted focus:border-accent"
+                  className="field h-10 w-full px-3 text-sm"
                 />
               </div>
             )}
@@ -211,7 +211,7 @@ export function StyleChips({ video }: { video?: VideoSetting }) {
       )}
 
       <Popover {...menu("voice")}>
-        <PopoverTrigger aria-label={`Voice: ${active ? active.name : "not set"}`} className="rounded-full">
+        <PopoverTrigger aria-label={`Voice: ${active ? active.name : "not set"}`}>
           <Chip icon={<Mic2 />} label="Voice" value={active ? active.name : "Not set"} />
         </PopoverTrigger>
         <PopoverContent className="w-[min(26rem,calc(100vw-2rem))]">
@@ -227,7 +227,7 @@ export function StyleChips({ video }: { video?: VideoSetting }) {
                   onChange={(e) => setName(e.target.value)}
                   placeholder="e.g. My LinkedIn voice"
                   maxLength={40}
-                  className="h-10 w-full rounded-[var(--radius-control)] border bg-paper px-3 text-sm placeholder:text-muted focus:border-accent"
+                  className="field h-10 w-full px-3 text-sm"
                 />
               </div>
               <div>
@@ -240,7 +240,7 @@ export function StyleChips({ video }: { video?: VideoSetting }) {
                   onChange={(e) => setSample(e.target.value.slice(0, MAX_SAMPLE))}
                   rows={6}
                   placeholder="Paste something you have published. Posts and emails work well."
-                  className="w-full rounded-[var(--radius-control)] border bg-paper p-3 text-sm leading-relaxed placeholder:text-muted focus:border-accent"
+                  className="field w-full p-3 text-sm leading-relaxed"
                 />
               </div>
               <div className="flex items-center justify-between">

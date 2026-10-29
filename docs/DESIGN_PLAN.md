@@ -227,3 +227,81 @@ Every phase is checked on the **production build** at 375, 757 and 1280 with bot
 3. **Primary button colour on light grounds:** ink fill (recommended; stronger and accessible) or keep mint as on the landing today.
 4. **Landing dark mode:** keep the landing light-only (recommended for now) or build it a dark version too.
 5. **The end of your brief was cut off** ("The studio can offer a dark mode via …"). Tell me if it said more than "the existing toggle".
+
+---
+
+## Decisions (answered 2026-10-28)
+
+1. Studio default theme: **light**. The toggle stays and remembers dark. The e2e test is now "light is the default theme".
+2. Studio text face: **Geist**.
+3. Primary button on light grounds: **ink**. Mint means proof: Verified, the timeline bars, the action on dark grounds.
+4. Landing dark mode: **not now**. Revisit after the last phase.
+5. The cut-off brief only meant the existing theme toggle.
+6. Repo is **private**. Erode lives in `public/fonts/erode/` with `FFL.txt`. The full kit `Erode_Complete/` is git-ignored.
+
+## Change forced by the Erode licence
+
+ITF Free Font License section 02 forbids making the font "available for use by third parties through any … SaaS platform … to create, edit, customize or generate their own content". So, overriding section 3.2 above:
+
+- **Erode is used only** for headings and for our own copy (the landing page's text, and studio interface headings such as "What are we writing from?" and panel titles).
+- **Everything a user brings, generates, edits or shares is set in Geist.** That covers the posts, the newsletter, quotes, the thesis, the transcript excerpts, the video title, the title of a shared piece and the share page's reading text. `.reading` / `--font-reading` now point at Geist.
+- **Quote cards** (images users download) use Geist and Georgia, never Erode.
+- No font picker or style option exists, and none may offer Erode.
+
+## Results: phases 0 to 2 and Erode (2026-10-28, uncommitted)
+
+**Font files**
+- Copied byte for byte.
+- SHA-256 matches between source, copy, dev server and production for both woff2 files and `FFL.txt`.
+
+**Font loading**
+- Declared with `@font-face` as weights 300–700, read from `fvar`, with `font-display: swap`.
+- Only the roman is preloaded.
+- Fallback faces are Georgia with measured `size-adjust`: 91.59% at 400 and 94.08% at 500 and above.
+
+**Network on `/` and `/studio` at 375 and 1280**
+- Fonts: `Erode-Variable.woff2` and Geist's `next/font` file. The italic is declared but not used, so it isn't downloaded.
+- No external requests.
+- The typing video loads only at 1280.
+
+**Layout and checks**
+- CLS: 0 on the landing; 0.002 (375) and 0.0008 (1280) in the studio.
+- No element past the viewport at 375, 757 or 1280 at any scroll position.
+- The mosaic is all photographs plus one mint tile on phone and tablet.
+- Chapters no longer float (card 12–28px under its heading).
+- tsc and lint clean; 257 unit tests and 44 Playwright tests (production build) pass.
+- taste-skill inspect: 0 FAIL, 0 WARN, Erode 52% and Geist 48%.
+
+**Not started:** phase 3 (studio results), phase 4 (other pages), phase 5 (verification pass). The quote-card colours, channel tabs, post cards, badges, pill and toast shapes are still the old look and belong to phase 3.
+
+## Results: phase 3, studio results (2026-10-28, uncommitted)
+
+**What changed**
+- **Square and solid:** channel tabs, receipts, verdict badges, skeleton bars, status dots, rewrite chips, Week plan chips, the History count, the floating action bar and the toast. Pills and rings are gone.
+- **Selected tab:** marked by a tone step plus an ink rule underneath, instead of a raised shadow.
+- **Verdict badges:** Verified is mint, Paraphrased is warn-soft, Not found is an ink fill, matching the landing's quote table.
+- **Alerts and notes:** soft fills (`live-soft`, `warn-soft`, `accent-soft`) with no coloured outlines.
+- **Inputs:** every input in the results view, sheets and popovers uses the shared `.field`.
+- **Popovers and sheets:** `.float` panels with the one pop shadow; the sheet backdrop has no blur.
+- **Quote card:** flat `#232323` ground, mint quote mark and played bars, text in Georgia and Geist (never Erode), no glow.
+
+**Checks**
+- tsc and lint clean; 257 unit and 44 Playwright tests pass on the production build.
+- Screenshots of the results view (thread, clips, History sheet) in light and dark at 375 and 1280, plus a downloaded quote card, all reviewed.
+- `inspect.mjs --app` on `/studio`: 0 FAIL once `font-not-dealt` is allowed (Geist for the interface is decision 2 and the licence).
+- One warning kept: the start screen's 68px h1. It is an empty state whose only content is that question and the input.
+
+**Still round on purpose:** avatars, the playhead and its knob.
+
+**Next:** phase 4 (login, share, legal, 404, error, OG image, icon, theme colour), then phase 5.
+
+## Polish pass (2026-10-28, uncommitted)
+
+- **Tap targets (touch screens):** a shared `.hit` class in `app/globals.css` gives each control an invisible hit area of at least 44 by 44, and every `Button` uses it. Timeline pins sit too close together for a thumb, so on touch screens a row of 44px "jump" buttons under the strip replaces them; the pins stay as drawings. Wrapped rows get extra spacing so neighbouring areas don't overlap. Text fields outside a label are 44 tall on touch screens. Probe at 375 (the whole 44x44 square must land on the control): **48 of 119 failing before, 0 of 391 after**, counted across `/`, the open menu, `/studio`, every results tab and the History and Brand kit sheets.
+- **One h1 per page:** the results view's h1 is the video title. Every route has exactly one.
+- **Post boxes:** a real bug. They measured their height only when the text changed, so after a resize or rotation they kept the old height and scrolled inside. They now also re-fit when their width changes or the font loads.
+- **Hero:** the court-reporter photograph (`reporter-2.jpg`) now runs behind the header and headline in the forest duotone. On wide screens the copy aligns left and the reporter sits in the right half. The strip below uses `reporter-1.jpg`, so no photo appears twice.
+- **Header:** over the forest sections it turns solid forest, and over the footer solid ink, with light text and a light hairline. Over light sections it is 94% parchment with a darker hairline.
+- **Name:** `lib/site.ts` holds `PRODUCT_NAME`. Server code, prompts and API routes still spell the name out; they were out of scope.
+- **CLS:** the sign-in form and the share view now hold their space while loading (before: 0.105 and 0.104 at 768).
+- **Tests:** `e2e/phone.spec.ts` adds 14 tests (tap targets, timeline jump buttons, post boxes after load, resize, rotation, Refine and Regenerate, one h1 per route). Results: 58 Playwright tests and 257 unit tests pass, and tsc and lint are clean.

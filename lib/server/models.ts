@@ -1,6 +1,7 @@
 import { google } from "@ai-sdk/google";
 import { createGroq } from "@ai-sdk/groq";
 import type { LanguageModel } from "ai";
+import { PRODUCT_NAME } from "../site";
 
 // gemini-2.0-flash was shut down on 2026-06-01 and gemini-2.5-flash is restricted to existing
 // users, so the defaults are the current stable Flash and Flash-Lite. Override via env.
@@ -31,7 +32,7 @@ const warned = new Set<string>();
 function warnOnce(message: string) {
   if (warned.has(message)) return;
   warned.add(message);
-  console.warn(`[ScriptMatrix] ${message}`);
+  console.warn(`[${PRODUCT_NAME}] ${message}`);
 }
 
 /** Models to try for a role, best first. The other role's model is the failover. */

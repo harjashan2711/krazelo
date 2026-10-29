@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "../site";
 import { createHash } from "node:crypto";
 import { generateText } from "ai";
 import {
@@ -203,7 +204,7 @@ export async function acquireYoutubeSource(
     ok: false,
     needsTranscript: true,
     error:
-      "Couldn't get captions or audio for this video. Check that it is a public video, or paste the transcript and ScriptMatrix will take it from there.",
+      `Couldn't get captions or audio for this video. Check that it is a public video, or paste the transcript and ${PRODUCT_NAME} will take it from there.`,
   };
 }
 

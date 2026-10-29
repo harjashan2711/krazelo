@@ -1,4 +1,5 @@
 import { addDays, type WeekDay } from "./week-plan";
+import { PRODUCT_NAME } from "@/lib/site";
 
 /** Escape text for an iCalendar property value (RFC 5545, section 3.3.11). */
 export function icsEscape(text: string): string {
@@ -58,6 +59,6 @@ export function buildIcs(
     ];
   });
 
-  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//ScriptMatrix//Week plan//EN", "CALSCALE:GREGORIAN", ...events, "END:VCALENDAR"];
+  const lines = ["BEGIN:VCALENDAR", "VERSION:2.0", `PRODID:-//${PRODUCT_NAME}//Week plan//EN`, "CALSCALE:GREGORIAN", ...events, "END:VCALENDAR"];
   return lines.map(foldLine).join("\r\n") + "\r\n";
 }

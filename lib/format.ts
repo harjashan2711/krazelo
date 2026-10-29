@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@/lib/site";
 import type { Campaign } from "./types";
 
 export function formatTimecode(sec?: number): string {
@@ -89,7 +90,7 @@ export function campaignToMarkdown(campaign: Campaign, numbered = true): string 
     parts.push(`## Opening hooks\n\n${campaign.hooks.map((h) => `- **${h.angle}:** ${h.hook}`).join("\n")}`);
   }
 
-  parts.push(`---\n\n*Written with ScriptMatrix. Voice: ${campaign.tone}.*`);
+  parts.push(`---\n\n*Written with ${PRODUCT_NAME}. Voice: ${campaign.tone}.*`);
   return parts.join("\n\n") + "\n";
 }
 
@@ -117,7 +118,7 @@ export function slugify(input: string): string {
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, "-")
       .replace(/^-+|-+$/g, "")
-      .slice(0, 48) || "scriptmatrix"
+      .slice(0, 48) || PRODUCT_NAME.toLowerCase()
   );
 }
 

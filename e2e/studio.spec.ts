@@ -7,11 +7,11 @@ test.describe("landing page", () => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1 })).toContainText("One video");
 
-    const strip = page.getByRole("slider", { name: /Sample talk/ });
+    const strip = page.getByRole("slider", { name: "Playhead position in the sample talk" });
     await expect(strip).toBeVisible();
     await strip.focus();
     await strip.press("Home");
-    await expect(strip).toHaveAttribute("aria-valuenow", "0");
+    await expect(strip).toHaveValue("0");
     const first = await page.getByRole("heading", { level: 3 }).filter({ hasText: "It became post" }).innerText();
 
     await strip.press("End");
@@ -147,7 +147,7 @@ test.describe("studio", () => {
     await page.route("**/api/generate", (route) =>
       route.fulfill({
         status: 503,
-        json: { error: "ScriptMatrix has reached its daily AI limit. It resets within 24 hours, so please try again then.", code: "daily-limit", action: "sample" },
+        json: { error: "Krazelo has reached its daily AI limit. It resets within 24 hours, so please try again then.", code: "daily-limit", action: "sample" },
       })
     );
     await page.goto("/studio");
@@ -211,6 +211,21 @@ test.describe("studio", () => {
     await expect(page.getByRole("textbox", { name: "Newsletter" })).toHaveValue(SAMPLE_NEWSLETTER);
   });
 
+  test("a copy button confirms in place, then resets", async ({ page, context }) => {
+    await context.grantPermissions(["clipboard-read", "clipboard-write"]);
+    await mockGenerate(page);
+    await page.goto("/studio");
+    await page.getByLabel("YouTube link").fill("https://www.youtube.com/watch?v=dQw4w9WgXcQ");
+    await page.getByRole("button", { name: "Write my posts" }).click();
+    await expect(page.getByText(/Finished in 4 seconds/)).toBeVisible();
+
+    const copy = page.getByRole("button", { name: "Copy thread" });
+    await copy.click();
+    await expect(page.getByRole("button", { name: "Copied" }).first()).toBeVisible();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toContain(SAMPLE_THREAD[0].text);
+    await expect(copy).toBeVisible({ timeout: 3000 });
+  });
+
   test("a rewrite can be undone and redone", async ({ page }) => {
     await page.goto("/studio");
     await page.getByRole("button", { name: "Load the sample output" }).click();
@@ -266,7 +281,7 @@ test.describe("studio", () => {
       page.waitForEvent("download"),
       page.getByRole("button", { name: /Download \.md/ }).click(),
     ]);
-    expect(download.suggestedFilename()).toMatch(/^scriptmatrix-.*\.md$/);
+    expect(download.suggestedFilename()).toMatch(/^krazelo-.*\.md$/);
   });
 
   test("keeps finished work in history", async ({ page }) => {
@@ -317,9 +332,9 @@ test.describe("studio", () => {
   });
 });
 
-test("dark is the default theme", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
+test("light is the default theme, in the studio as on the landing page", async ({ page }) => {
+  await page.goto("/studio");
+  await expect(page.locator("html")).toHaveAttribute("data-theme", "light");
 });
 
 test("the theme choice survives a reload", async ({ page }) => {

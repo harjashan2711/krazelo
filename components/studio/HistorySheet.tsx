@@ -43,11 +43,11 @@ export function HistorySheet({
     >
       <SheetTrigger render={<Button variant="quiet" size="sm" />}>
         <History /> <span className="max-sm:sr-only">History</span>
-        {items.length > 0 && <span className="rounded-full bg-sage px-1.5 py-0.5 text-xs tabular text-ink">{items.length}</span>}
+        {items.length > 0 && <span className="bg-sage px-1.5 py-0.5 text-xs tabular text-ink">{items.length}</span>}
       </SheetTrigger>
       <SheetContent title="History" description="Finished posts are saved in this browser." initialFocus={searchRef}>
         {items.length > 0 && (
-          <label className="relative mb-4 block">
+          <label className="relative mb-4 flex items-center pointer-coarse:min-h-11">
             <span className="sr-only">Search history</span>
             <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden="true" />
             <input
@@ -56,7 +56,7 @@ export function HistorySheet({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="Search by title or channel"
-              className="h-10 w-full rounded-[var(--radius-control)] border bg-surface pl-9 pr-3 text-sm placeholder:text-muted focus:border-accent"
+              className="field h-10 w-full pl-9 pr-3 text-sm"
             />
           </label>
         )}

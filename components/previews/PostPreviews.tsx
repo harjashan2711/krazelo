@@ -17,7 +17,7 @@ export function Avatar({ name }: { name: string }) {
   return (
     <span
       aria-hidden="true"
-      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-[#5361f0] to-[#8a4fe0] text-xs font-semibold text-white shadow-[inset_0_1px_0_rgb(255_255_255/0.3)]"
+      className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sage text-xs font-semibold text-ink"
     >
       {initials || "SM"}
     </span>
@@ -69,7 +69,7 @@ export function XPostPreview({
             <button
               type="button"
               onClick={() => onSourceClick?.(sourceSec)}
-              className="rounded-full bg-accent-soft px-2 py-0.5 text-accent hover:brightness-95"
+              className="relative bg-accent-soft px-2 py-0.5 text-accent after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] hover:underline"
               title="Jump to this moment in the source"
             >
               Said at {formatTimecode(sourceSec)}
@@ -125,7 +125,7 @@ export function LinkedInPreview({ text, name, headline, className }: LinkedInPro
             <button
               type="button"
               onClick={() => setExpanded(true)}
-              className="font-medium text-muted hover:text-ink hover:underline"
+              className="relative font-medium text-muted after:absolute after:-inset-x-1 after:-inset-y-3 after:content-[''] hover:text-ink hover:underline"
             >
               see more
             </button>

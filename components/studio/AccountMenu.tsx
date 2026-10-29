@@ -29,13 +29,13 @@ export function AccountMenu({ account }: { account: AccountInfo | null }) {
         <span className="max-w-[10rem] truncate">{label}</span>
         <ChevronDown className="size-3.5 transition-transform group-open:rotate-180" aria-hidden="true" />
       </summary>
-      <div className="absolute right-0 z-50 mt-2 w-72 rounded-[var(--radius-surface)] border bg-surface p-4 shadow-[var(--shadow-pop)]">
+      <div className="float absolute right-0 z-50 mt-2 w-72 p-4">
         <p className="text-sm font-semibold capitalize">{plan} plan</p>
         <p className="mt-0.5 text-sm text-muted tabular">
           {usage.used} of {usage.limit} videos used this month
         </p>
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-sage" aria-hidden="true">
-          <div className="h-full rounded-full bg-accent" style={{ width: `${Math.min(100, (usage.used / Math.max(1, usage.limit)) * 100)}%` }} />
+        <div className="mt-2 h-1.5 overflow-hidden bg-sage" aria-hidden="true">
+          <div className="h-full bg-accent" style={{ width: `${Math.min(100, (usage.used / Math.max(1, usage.limit)) * 100)}%` }} />
         </div>
 
         <div className="mt-4 flex flex-col gap-1.5">

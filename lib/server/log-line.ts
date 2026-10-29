@@ -3,6 +3,7 @@
 // a transcript or the text of an error message.
 
 import { classifyFailure } from "./errors";
+import { PRODUCT_NAME } from "../site";
 
 export interface Attempt {
   /** Where this model stood in the chain. Attempts finish in any order, so the line is built in this one. */
@@ -93,5 +94,5 @@ export function sectionLine({ section, attempts: unordered, ms }: { section: str
     parts.push(`tokens=${won.tokens.in ?? "?"}/${won.tokens.out ?? "?"}`);
   }
   parts.push(`ms=${Math.round(ms)}`);
-  return `[ScriptMatrix] ${parts.join(" ")}`;
+  return `[${PRODUCT_NAME}] ${parts.join(" ")}`;
 }

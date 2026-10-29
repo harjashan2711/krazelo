@@ -1,10 +1,10 @@
 "use client";
 
-import { AlertCircle, Check, Copy, Download, Keyboard, Link2, Plus, Square, UserRound, Wand2 } from "lucide-react";
+import { AlertCircle, Check, Download, Keyboard, Link2, Plus, Square, UserRound, Wand2 } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { Logo } from "@/components/Logo";
+import { Wordmark } from "@/components/Wordmark";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { useAccount } from "@/hooks/useAccount";
@@ -43,9 +43,11 @@ import { RestyleSheet } from "./RestyleSheet";
 import { ShortcutsSheet } from "./ShortcutsSheet";
 import { SourceInfo } from "./SourceInfo";
 import { SourcePanel } from "./SourcePanel";
+import { CopyButton } from "./CopyButton";
 import { StartView } from "./StartView";
 import { StyleChips, type VideoSetting } from "./StyleChips";
 import { WeekPanel } from "./WeekPanel";
+import { FILE_PREFIX } from "@/lib/site";
 
 // What the server calls the author of pasted text (lib/server/source.ts).
 const PASTED_AUTHOR = "Direct source";
@@ -271,10 +273,6 @@ export function Studio({ initialId }: { initialId?: string }) {
   // Restyling needs the source. A reopened video can be fetched again; reopened pasted text cannot.
   const canRestyle = Boolean(state.meta) || Boolean(campaign?.youtubeUrl);
 
-  const copyAll = async () => {
-    if (!campaign) return;
-    notify((await copyToClipboard(campaignToMarkdown(campaign, prefs.numberedThread))) ? "Copied everything" : "Couldn't reach the clipboard");
-  };
 
   // The posts travel inside the link, so nothing is stored anywhere and it works without an account.
   const share = async () => {
@@ -290,7 +288,7 @@ export function Studio({ initialId }: { initialId?: string }) {
 
   const download = () => {
     if (!campaign) return;
-    downloadText(`scriptmatrix-${slugify(campaign.videoTitle)}.md`, campaignToMarkdown(campaign, prefs.numberedThread), "text/markdown");
+    downloadText(`${FILE_PREFIX}-${slugify(campaign.videoTitle)}.md`, campaignToMarkdown(campaign, prefs.numberedThread), "text/markdown");
   };
 
   // A chip opens the moment it cites; pressing it again closes it.
@@ -407,13 +405,11 @@ export function Studio({ initialId }: { initialId?: string }) {
 
   return (
     <div className="min-h-screen">
-      <header className="glass sticky top-0 z-40 border-b">
-        <div className="mx-auto flex h-14 w-full max-w-[1100px] items-center justify-between gap-3 px-4 sm:px-6">
-          <div className="flex items-center gap-3">
-            <Logo />
-            <span className="hidden border-l pl-3 text-sm text-muted sm:inline">Studio</span>
-          </div>
-          <div className="flex items-center gap-1">
+      <header className="sticky top-0 z-40 flex h-14 items-stretch border-b bg-paper">
+        <Wordmark />
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-3 pl-3 pr-2 sm:pl-4 sm:pr-4">
+          <span className="hidden text-sm text-muted sm:inline">Studio</span>
+          <div className="ml-auto flex items-center gap-1">
             <HistorySheet
               items={history}
               activeId={campaign?.id}
@@ -523,7 +519,7 @@ export function Studio({ initialId }: { initialId?: string }) {
 
           <div className="space-y-4">
             {worthALook.length > 0 && !running && (
-              <p role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[var(--radius-surface)] border border-warn/40 bg-warn-soft px-3.5 py-2.5 text-sm text-warn">
+              <p role="status" className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-warn-soft px-3.5 py-2.5 text-sm text-warn">
                 <AlertCircle className="size-4 shrink-0" aria-hidden="true" />
                 <span>
                   {worthALook.length} {worthALook.length === 1 ? "line needs" : "lines need"} a look
@@ -555,7 +551,7 @@ export function Studio({ initialId }: { initialId?: string }) {
             />
 
             {campaign.degraded && campaign.degraded.length > 0 && dismissedNotice !== campaign.id && (
-              <div role="status" className="flex items-start gap-2.5 rounded-[var(--radius-surface)] border border-warn/40 bg-warn-soft p-3.5 text-sm text-warn">
+              <div role="status" className="flex items-start gap-2.5 bg-warn-soft p-3.5 text-sm text-warn">
                 <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                 <p className="min-w-0 flex-1">
                   The main writing model was not available, so {campaign.degraded.map((s) => SECTION_NAMES[s]).join(", ")}{" "}
@@ -573,7 +569,7 @@ export function Studio({ initialId }: { initialId?: string }) {
             )}
 
             {state.phase === "error" && state.error && (
-              <p role="alert" className="flex items-start gap-2.5 rounded-[var(--radius-surface)] border border-live/40 bg-live/10 p-3.5 text-sm">
+              <p role="alert" className="flex items-start gap-2.5 bg-live-soft p-3.5 text-sm">
                 <AlertCircle className="mt-0.5 size-4 shrink-0 text-live" aria-hidden="true" />
                 <span>
                   {state.error}{" "}
@@ -596,7 +592,7 @@ export function Studio({ initialId }: { initialId?: string }) {
                 {running ? (
                   <>
                     <span className="flex items-center gap-2">
-                      <span className="pulse-live size-2 rounded-full bg-accent" aria-hidden="true" />
+                      <span className="pulse-live size-2 bg-accent" aria-hidden="true" />
                       {state.stage || "Working"}…
                     </span>
                   </>
@@ -629,14 +625,20 @@ export function Studio({ initialId }: { initialId?: string }) {
 
       {campaign && !running && (
         <div className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-4">
-          <div className="glass pointer-events-auto flex items-center gap-1.5 rounded-full border p-1.5 shadow-[var(--shadow-pop)]">
-            <Button variant="outline" size="md" className="rounded-full" onClick={copyAll}>
-              <Copy /> Copy all
-            </Button>
-            <Button variant="outline" size="md" className="rounded-full" onClick={() => void share()} aria-label="Copy a link to share these posts">
+          <div className="float pointer-events-auto flex items-center gap-1.5 p-1.5">
+            <CopyButton
+              variant="outline"
+              size="md"
+              text={() => campaignToMarkdown(campaign, prefs.numberedThread)}
+              onCopied={() => notify("Copied everything")}
+              onFailed={() => notify("Couldn't reach the clipboard")}
+            >
+              Copy all
+            </CopyButton>
+            <Button variant="outline" size="md" onClick={() => void share()} aria-label="Copy a link to share these posts">
               <Link2 /> <span className="max-sm:sr-only">Share</span>
             </Button>
-            <Button variant="primary" size="md" className="rounded-full" onClick={download}>
+            <Button variant="primary" size="md" onClick={download}>
               <Download /> Download .md
             </Button>
           </div>
@@ -646,7 +648,7 @@ export function Studio({ initialId }: { initialId?: string }) {
       {toast && (
         <div
           role="status"
-          className="settle glass fixed bottom-20 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full border px-4 py-2 text-sm font-medium shadow-[var(--shadow-pop)]"
+          className="settle float fixed bottom-20 left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 px-4 py-2 text-sm font-medium"
         >
           <Check className="size-4 shrink-0 text-ok" aria-hidden="true" /> <span>{toast}</span>
         </div>

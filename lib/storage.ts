@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@/lib/site";
 import { formatTimecode, stripThreadNumbering } from "./format";
 import { TONES, type Campaign, type ClipMoment, type Hook, type ThreadPost, type VoiceProfile } from "./types";
 
@@ -46,7 +47,7 @@ export function createLocalStore<T>(key: string, empty: T, normalize: (raw: unkn
       try {
         localStorage.setItem(key, JSON.stringify(value));
       } catch (err) {
-        console.warn("[ScriptMatrix] could not save to localStorage:", err);
+        console.warn(`[${PRODUCT_NAME}] could not save to localStorage:`, err);
       }
       listeners.forEach((l) => l());
     },
@@ -255,7 +256,7 @@ export function migrateLegacyStorage(): void {
       updatePrefs({ voiceId: id });
     }
   } catch (err) {
-    console.warn("[ScriptMatrix] legacy storage migration skipped:", err);
+    console.warn(`[${PRODUCT_NAME}] legacy storage migration skipped:`, err);
   }
 }
 

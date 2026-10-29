@@ -1,13 +1,15 @@
 "use client";
 
-import { ArrowDown, ArrowUp, CalendarPlus, Copy, Download, ExternalLink, FileText, Pencil } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarPlus, Download, ExternalLink, FileText, Pencil } from "lucide-react";
 import { useId, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { copyToClipboard, downloadText } from "@/lib/download";
 import { formatTimecode, slugify } from "@/lib/format";
 import { buildIcs } from "@/lib/ics";
+import { CopyButton } from "./CopyButton";
 import { firstThreadPost, shareToLinkedIn, shareToX } from "@/lib/share";
 import type { Campaign } from "@/lib/types";
+import { FILE_PREFIX } from "@/lib/site";
 import {
   addDays,
   buildWeekPlan,
@@ -87,25 +89,25 @@ export function WeekPanel({ campaign, numbered, running, onEdit, onCopied, onNot
           </h2>
           <p className="mt-1 text-sm text-muted">One video, spread over {plan.length} days. Move a post to change its day.</p>
         </div>
-        <label htmlFor={dateId} className="flex items-center gap-2 text-sm text-muted">
+        <label htmlFor={dateId} className="flex items-center gap-2 text-sm text-muted pointer-coarse:min-h-11">
           <span className="whitespace-nowrap">Week starts</span>
           <input
             id={dateId}
             type="date"
             value={start}
             onChange={(e) => setStart(e.target.value)}
-            className="h-9 rounded-[var(--radius-control)] border bg-paper px-2.5 text-sm text-ink focus:border-accent"
+            className="field h-9 px-2.5 text-sm"
           />
         </label>
       </header>
 
-      <div className="flex flex-wrap gap-1.5">
+      <div className="flex flex-wrap gap-1.5 pointer-coarse:gap-y-3">
         <Button
           variant="outline"
           size="sm"
           onClick={() => {
             downloadText(
-              `scriptmatrix-week-${slug}.ics`,
+              `${FILE_PREFIX}-week-${slug}.ics`,
               buildIcs(plan, { campaignId: campaign.id, title: campaign.videoTitle, startDate }),
               "text/calendar"
             );
@@ -117,19 +119,19 @@ export function WeekPanel({ campaign, numbered, running, onEdit, onCopied, onNot
         <Button
           variant="outline"
           size="sm"
-          onClick={() => downloadText(`scriptmatrix-week-${slug}.csv`, weekToCsv(plan, startDate), "text/csv")}
+          onClick={() => downloadText(`${FILE_PREFIX}-week-${slug}.csv`, weekToCsv(plan, startDate), "text/csv")}
         >
           <Download /> Download CSV
         </Button>
-        <Button
+        <CopyButton
           variant="outline"
           size="sm"
-          onClick={async () => {
-            if (await copyToClipboard(weekToMarkdown(campaign, plan, startDate))) onCopied("Week plan");
-          }}
+          icon={<FileText />}
+          text={() => weekToMarkdown(campaign, plan, startDate)}
+          onCopied={() => onCopied("Week plan")}
         >
-          <FileText /> Copy as Markdown
-        </Button>
+          Copy as Markdown
+        </CopyButton>
       </div>
 
       <ol className="space-y-3">
@@ -142,26 +144,18 @@ export function WeekPanel({ campaign, numbered, running, onEdit, onCopied, onNot
 
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-sage px-2.5 py-0.5 text-xs font-medium text-muted">{d.item.platform}</span>
+                <span className="bg-sage px-2.5 py-0.5 text-xs font-medium text-muted">{d.item.platform}</span>
                 <h3 className="font-semibold">{d.item.title}</h3>
                 {typeof d.item.sourceSec === "number" && (
-                  <span className="rounded-full bg-accent-soft px-2 py-0.5 font-mono text-xs tabular text-accent">
+                  <span className="bg-accent-soft px-2 py-0.5 font-mono text-xs tabular text-accent">
                     Said at {formatTimecode(d.item.sourceSec)}
                   </span>
                 )}
               </div>
               <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-muted">{previewText(d.item.text)}</p>
 
-              <div className="mt-3 flex flex-wrap gap-1.5">
-                <Button
-                  variant="quiet"
-                  size="sm"
-                  onClick={async () => {
-                    if (await copyToClipboard(d.item.text)) onCopied(d.item.title);
-                  }}
-                >
-                  <Copy /> Copy
-                </Button>
+              <div className="mt-3 flex flex-wrap gap-1.5 pointer-coarse:gap-y-3">
+                <CopyButton variant="quiet" size="sm" text={() => d.item.text} onCopied={() => onCopied(d.item.title)} />
                 <Button variant="quiet" size="sm" onClick={() => onOpenTab(d.item.tab)}>
                   <Pencil /> Edit
                 </Button>
@@ -173,7 +167,7 @@ export function WeekPanel({ campaign, numbered, running, onEdit, onCopied, onNot
               </div>
             </div>
 
-            <div className="flex shrink-0 flex-col gap-1">
+            <div className="flex shrink-0 flex-col gap-1 pointer-coarse:gap-3">
               <Button variant="quiet" size="icon-sm" aria-label={`Move ${d.item.title} earlier`} disabled={d.day === 0} onClick={() => move(d.day, -1)}>
                 <ArrowUp />
               </Button>

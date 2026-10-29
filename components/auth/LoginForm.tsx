@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
+import { PRODUCT_NAME } from "@/lib/site";
 
 type Status = "idle" | "sending" | "sent" | "error";
 
@@ -49,7 +50,7 @@ export function LoginForm() {
       <div role="status" className="rounded-[var(--radius-surface)] border bg-surface p-5">
         <h2 className="text-lg font-semibold">Check your email</h2>
         <p className="mt-1 text-muted">
-          We sent a sign-in link to <span className="text-ink">{email}</span>. It opens ScriptMatrix signed in.
+          We sent a sign-in link to <span className="text-ink">{email}</span>. It opens {PRODUCT_NAME} signed in.
         </p>
       </div>
     );

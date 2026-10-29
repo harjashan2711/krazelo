@@ -5,7 +5,7 @@ describe("sectionLine", () => {
   it("says which provider and model wrote a section that went to plan", () => {
     expect(
       sectionLine({ section: "thread", ms: 5371, attempts: [{ order: 0, model: "groq:openai/gpt-oss-120b", outcome: "ok", ms: 5300 }] })
-    ).toBe("[ScriptMatrix] section=thread provider=groq model=openai/gpt-oss-120b outcome=ok ms=5371");
+    ).toBe("[Krazelo] section=thread provider=groq model=openai/gpt-oss-120b outcome=ok ms=5371");
   });
 
   it("names the first choice, the reason and the whole path when another model wrote it", () => {
@@ -18,7 +18,7 @@ describe("sectionLine", () => {
       ],
     });
     expect(line).toBe(
-      "[ScriptMatrix] section=linkedin provider=gemini model=gemini-3.8-flash outcome=fallback from=groq/openai/gpt-oss-120b reason=other path=groq/openai/gpt-oss-120b:other/400>gemini/gemini-3.8-flash:ok ms=9637"
+      "[Krazelo] section=linkedin provider=gemini model=gemini-3.8-flash outcome=fallback from=groq/openai/gpt-oss-120b reason=other path=groq/openai/gpt-oss-120b:other/400>gemini/gemini-3.8-flash:ok ms=9637"
     );
   });
 
@@ -76,7 +76,7 @@ describe("sectionLine", () => {
       ],
     });
     expect(line).toBe(
-      "[ScriptMatrix] section=hooks outcome=failed reason=overloaded path=gemini/gemini-3.5-flash-lite:overloaded/503>gemini/gemini-3.8-flash:overloaded/503 ms=3000"
+      "[Krazelo] section=hooks outcome=failed reason=overloaded path=gemini/gemini-3.5-flash-lite:overloaded/503>gemini/gemini-3.8-flash:overloaded/503 ms=3000"
     );
   });
 

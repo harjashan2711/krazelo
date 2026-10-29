@@ -101,7 +101,7 @@ test.describe("clips and images", () => {
       page.waitForEvent("download"),
       page.getByRole("button", { name: "Save quote 1 as an image" }).click(),
     ]);
-    expect(download.suggestedFilename()).toMatch(/^scriptmatrix-quote-.*\.png$/);
+    expect(download.suggestedFilename()).toMatch(/^krazelo-quote-.*\.png$/);
     const png = await readDownload(download);
     expect(png.subarray(1, 4).toString()).toBe("PNG");
     expect(png.readUInt32BE(16)).toBe(1080);
@@ -198,7 +198,7 @@ test.describe("share links", () => {
     await expect(viewer.getByText("Shared with you")).toBeVisible();
     await expect(viewer.getByRole("heading", { level: 1 })).toHaveText("Why our onboarding went from 14 days to 3");
     await expect(viewer.locator("article[aria-label^='Post ']")).toHaveCount(7);
-    await expect(viewer.getByRole("link", { name: "Try ScriptMatrix" })).toHaveAttribute("href", "/studio");
+    await expect(viewer.getByRole("link", { name: "Try Krazelo" })).toHaveAttribute("href", "/studio");
     await stranger.close();
   });
 

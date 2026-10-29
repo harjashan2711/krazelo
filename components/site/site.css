@@ -1,0 +1,1772 @@
+/* Atelier: the marketing site's layout and motion (docs/REDESIGN_V3.md). Colours and fonts come from
+   the shared tokens in app/globals.css. Layered, so Tailwind utilities still win where they are used. */
+@layer components {
+  :root {
+    --ease: cubic-bezier(0.23, 1, 0.32, 1);
+    --ease-io: cubic-bezier(0.77, 0, 0.175, 1);
+    --m: clamp(16px, 3vw, 32px);
+  }
+  .s-page {
+    background: var(--paper);
+    color: var(--ink);
+    font-size: 16px;
+    line-height: 1.55;
+    overflow-x: clip;
+  }
+  .s-wrap {
+    width: 100%;
+    max-width: 1240px;
+    margin-inline: auto;
+    padding-inline: var(--m);
+  }
+  .s-section {
+    padding-block: clamp(80px, 11vw, 144px);
+  }
+
+  /* Type */
+  .s-serif {
+    font-family: var(--font-display);
+  }
+  .s-display {
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-size: clamp(3.1rem, 7vw, 6.25rem);
+    line-height: 0.96;
+    letter-spacing: var(--display-tracking);
+    text-wrap: balance;
+  }
+  .s-h2 {
+    font-family: var(--font-display);
+    font-weight: var(--h2-weight);
+    font-size: clamp(2.25rem, 4.6vw, 4rem);
+    line-height: 1.02;
+    letter-spacing: var(--h2-tracking);
+    text-wrap: balance;
+  }
+  .s-h3 {
+    font-family: var(--font-display);
+    font-weight: var(--h3-weight);
+    font-size: clamp(1.4rem, 2vw, 1.75rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+  }
+  .s-lead {
+    font-size: clamp(1.0625rem, 1rem + 0.4vw, 1.3125rem);
+    line-height: 1.5;
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+  .s-prose {
+    font-family: var(--font-prose);
+    font-size: clamp(1.125rem, 1.05rem + 0.3vw, 1.3125rem);
+    line-height: 1.5;
+    letter-spacing: -0.005em;
+  }
+  .s-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .s-kicker::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 9999px;
+    background: var(--accent);
+  }
+  .s-mono {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+  }
+
+  /* Buttons: 4px, flat, press feedback. */
+  .s-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 18px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    font-size: 15px;
+    font-weight: 500;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      transform 160ms var(--ease),
+      background-color 200ms ease,
+      color 200ms ease,
+      border-color 200ms ease;
+  }
+  .s-btn:active {
+    transform: scale(0.97);
+  }
+  .s-btn-ink {
+    position: relative;
+    background: var(--ink);
+    color: var(--paper);
+  }
+  /* The main button's lift shadow is drawn once and faded in, so hover animates opacity only. */
+  .s-btn-ink::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: 0 10px 24px rgb(20 39 31 / 0.25);
+    opacity: 0;
+    transition: opacity 180ms var(--ease);
+    pointer-events: none;
+  }
+  .s-btn-bone {
+    background: var(--sage);
+    color: var(--ink);
+  }
+  .s-btn-line {
+    border-color: var(--line);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .s-btn-lime {
+    background: var(--lime);
+    color: var(--forest);
+  }
+  .s-btn-ghost {
+    background: transparent;
+    color: var(--ink);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .s-btn-ink:hover {
+      background: #34332d;
+      transform: translateY(-2px);
+    }
+    .s-btn-ink:hover::after {
+      opacity: 1;
+    }
+    .s-btn-ink:hover:active {
+      transform: scale(0.97);
+    }
+    .s-btn-ink:active::after {
+      opacity: 0;
+    }
+    .s-btn-bone:hover,
+    .s-btn-ghost:hover {
+      background: #e6e4dc;
+    }
+    .s-btn-line:hover {
+      border-color: #c9c5bb;
+    }
+    .s-btn-lime:hover {
+      background: #d2f78a;
+    }
+    .s-btn .s-arrow {
+      transition: transform 200ms var(--ease);
+    }
+    .s-btn:hover .s-arrow {
+      transform: translateX(4px);
+    }
+  }
+  .s-link {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+    text-decoration-color: color-mix(in oklab, currentColor 40%, transparent);
+    transition: text-decoration-color 200ms ease;
+  }
+  .s-link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* Nav: transparent at the top, parchment with a hairline once the page scrolls. */
+  .s-nav {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    color: var(--ink);
+    transition:
+      background-color 250ms ease,
+      box-shadow 250ms ease,
+      color 250ms ease;
+  }
+  .s-nav[data-scrolled="true"] {
+    background: color-mix(in oklab, var(--paper) 94%, transparent);
+    -webkit-backdrop-filter: blur(12px);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 1px 0 color-mix(in oklab, var(--ink) 22%, var(--paper));
+  }
+  /* Over a dark section: that section's colour, light text, a light hairline. */
+  .s-nav:is([data-tone="forest"], [data-tone="ink"]) {
+    color: #f4f3ee;
+  }
+  .s-nav[data-tone="forest"][data-scrolled="true"] {
+    background: rgb(16 41 28 / 0.94);
+    box-shadow: 0 1px 0 rgb(244 243 238 / 0.24);
+  }
+  .s-nav[data-tone="ink"][data-scrolled="true"] {
+    background: rgb(29 28 24 / 0.95);
+    box-shadow: 0 1px 0 rgb(244 243 238 / 0.24);
+  }
+  .s-nav:is([data-tone="forest"], [data-tone="ink"]) .s-nav-links a,
+  .s-nav:is([data-tone="forest"], [data-tone="ink"]) .s-btn-ghost {
+    color: rgb(244 243 238 / 0.86);
+  }
+  .s-nav:is([data-tone="forest"], [data-tone="ink"]) .s-btn-ink {
+    background: #f4f3ee;
+    color: var(--forest);
+  }
+  .s-nav:is([data-tone="forest"], [data-tone="ink"]) :focus-visible {
+    outline-color: var(--lime);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .s-nav:is([data-tone="forest"], [data-tone="ink"]) .s-nav-links a:hover,
+    .s-nav:is([data-tone="forest"], [data-tone="ink"]) .s-btn-ghost:hover {
+      color: #fff;
+      background: rgb(255 255 255 / 0.1);
+    }
+    .s-nav:is([data-tone="forest"], [data-tone="ink"]) .s-btn-ink:hover {
+      background: #fff;
+    }
+  }
+  .s-nav-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: 64px;
+  }
+  /* The logo link: 44px tall for the thumb, with more than one chip height of clear space around the
+     logo (the chip is a quarter of its height). */
+  .s-brand {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    flex: none;
+  }
+  .s-nav-links {
+    display: flex;
+    gap: 4px;
+  }
+  .s-nav-links a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 40px;
+    padding: 0 12px;
+    border-radius: 4px;
+    font-size: 15px;
+    color: color-mix(in oklab, var(--ink) 72%, transparent);
+    transition:
+      color 200ms ease,
+      background-color 200ms ease;
+  }
+  .s-nav-links a:hover {
+    color: var(--ink);
+    background: var(--sage);
+  }
+  .s-menu {
+    display: none;
+    position: relative;
+  }
+  .s-menu summary {
+    list-style: none;
+  }
+  .s-menu summary::-webkit-details-marker {
+    display: none;
+  }
+  .s-menu-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    min-width: 220px;
+    padding: 6px;
+    border-radius: 6px;
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--shadow-pop);
+    transform-origin: top right;
+    animation: s-pop 180ms var(--ease);
+  }
+  .s-menu-panel a {
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 4px;
+  }
+  .s-menu-panel a:hover {
+    background: var(--sage);
+  }
+
+  /* Hero: copy and paste box first; beside it (wide screens) or under it, the waveform becoming posts. */
+  .s-hero {
+    position: relative;
+    overflow-x: clip;
+  }
+  .s-hero-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: clamp(36px, 5vw, 64px);
+    align-items: center;
+    padding-top: clamp(24px, 5vw, 64px);
+  }
+  .s-hero-copy {
+    text-align: center;
+  }
+  .s-hero-copy .s-display {
+    margin-inline: auto;
+    max-width: 16ch;
+    margin-top: 18px;
+  }
+  /* The kicker as a lime chip, the logo's own device. */
+  .s-hero-copy > .s-kicker {
+    padding: 6px 12px 6px 10px;
+    border-radius: 9999px;
+    background: var(--lime);
+    color: var(--forest);
+    font-weight: 600;
+  }
+  .s-hero-copy > .s-kicker::before {
+    background: var(--forest);
+  }
+  /* One highlighted word: a lime marker stroke under it. */
+  .s-mark {
+    background: linear-gradient(transparent 60%, var(--lime) 60%, var(--lime) 90%, transparent 90%);
+    padding-inline: 0.04em;
+  }
+  .s-hero-copy .s-lead {
+    max-width: 52ch;
+    margin: 22px auto 0;
+  }
+  /* The hero's pictures fade in, briefly; the headline, copy and paste box paint at once. */
+  .s-hero-in {
+    animation: s-fade 360ms ease-out both;
+    animation-delay: var(--d, 0ms);
+  }
+  @keyframes s-fade {
+    from {
+      opacity: 0;
+    }
+  }
+
+  /* Command bar: one input as the centre of the page (Perplexity). */
+  .s-cmd {
+    max-width: 680px;
+    margin: 28px auto 0;
+    text-align: left;
+  }
+  .s-cmd-box {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 6px;
+    border-radius: 6px;
+    background: var(--surface);
+    box-shadow:
+      0 0 0 1px var(--line),
+      0 10px 30px -14px rgb(29 28 24 / 0.25);
+    transition: box-shadow 200ms ease;
+  }
+  .s-cmd-box:focus-within {
+    box-shadow:
+      0 0 0 2px var(--ink),
+      0 10px 30px -14px rgb(29 28 24 / 0.25);
+  }
+  .s-cmd-icon {
+    flex: none;
+    width: 40px;
+    display: grid;
+    place-items: center;
+    color: var(--muted);
+  }
+  .s-cmd input {
+    flex: 1;
+    min-width: 0;
+    height: 48px;
+    border: 0;
+    background: transparent;
+    font-size: 17px;
+    color: var(--ink);
+    outline: none;
+  }
+  .s-cmd input::placeholder {
+    color: var(--muted);
+  }
+  .s-cmd .s-btn {
+    min-height: 48px;
+  }
+  .s-cmd-under {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px 20px;
+    margin-top: 14px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  .s-cmd-under > * {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink);
+  }
+  .s-cmd-error {
+    margin-top: 10px;
+    padding: 10px 12px;
+    border-radius: 4px;
+    background: var(--live-soft);
+    color: var(--live);
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  /* Stage: the live product window, on a sage band. */
+  .s-stage {
+    position: relative;
+    margin-top: clamp(48px, 6vw, 88px);
+  }
+  .s-stage::before {
+    content: "";
+    position: absolute;
+    inset: clamp(60px, 8vw, 120px) 0 0;
+    background: var(--sage);
+  }
+  .s-stage-inner {
+    position: relative;
+    padding-bottom: clamp(40px, 6vw, 80px);
+  }
+  .s-stage-caption {
+    position: relative;
+    margin-top: 20px;
+    text-align: center;
+    color: var(--muted);
+  }
+
+  /* Hero visual: the waveform becoming posts. */
+  .s-viz {
+    display: grid;
+    gap: 22px;
+    max-width: 560px;
+    margin-inline: auto;
+  }
+  .s-viz-wave {
+    position: relative;
+    overflow: hidden;
+    height: clamp(120px, 14vw, 156px);
+    padding: 34px 18px 16px;
+    border-radius: 16px;
+    background: var(--forest);
+  }
+  .s-viz-bars {
+    position: absolute;
+    inset: 34px 18px 16px;
+    display: flex;
+    align-items: flex-end;
+    gap: 3px;
+  }
+  .s-viz-bars span {
+    flex: 1;
+    border-radius: 2px;
+    background: var(--lime);
+  }
+  /* The playhead rides a track as wide as the bars; moving the track by its own width moves the head
+     from the first bar to the last, with transform only. Shown only when it moves. */
+  .s-viz-sweep {
+    position: absolute;
+    inset: 26px 18px 10px;
+    pointer-events: none;
+    visibility: hidden;
+  }
+  /* The loop: 7s, linear sweep; each chip's and card's keyframes are written by HeroVisual from
+     that moment's true second. Paused, not stopped, while off screen or the tab is hidden. */
+  @media (prefers-reduced-motion: no-preference) {
+    .s-viz-sweep {
+      visibility: visible;
+      animation: s-viz-sweep 7s linear infinite;
+    }
+    .s-viz-mark {
+      animation: var(--chip) 7s ease-out infinite;
+    }
+    .s-viz-card {
+      animation: var(--card) 7s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;
+    }
+    .s-viz[data-paused="true"] :is(.s-viz-sweep, .s-viz-mark, .s-viz-card) {
+      animation-play-state: paused;
+    }
+  }
+  @keyframes s-viz-sweep {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(100%);
+    }
+  }
+  .s-viz-head {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 2px;
+    margin-left: -1px;
+    border-radius: 2px;
+    background: #f4f3ee;
+    box-shadow: 0 0 0 3px var(--forest);
+  }
+  .s-viz-chip {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 9999px;
+    background: var(--lime);
+    color: var(--forest);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .s-viz-mark {
+    position: absolute;
+    z-index: 1;
+    top: 8px;
+    translate: -50% 0;
+  }
+  .s-viz-cards {
+    position: relative;
+    height: clamp(250px, 26vw, 300px);
+  }
+  .s-viz-card {
+    position: absolute;
+    width: min(78%, 400px);
+    padding: 14px 16px 16px;
+    border-radius: 14px;
+    background: var(--surface);
+    box-shadow: var(--shadow-pop);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .s-viz-card:nth-child(1) {
+    top: 0;
+    left: 0;
+    rotate: -2.5deg;
+  }
+  .s-viz-card:nth-child(2) {
+    top: 33%;
+    right: 0;
+    rotate: 2deg;
+  }
+  .s-viz-card:nth-child(3) {
+    top: 64%;
+    left: 6%;
+    rotate: -1deg;
+  }
+  .s-viz-card-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .s-viz-card p {
+    color: var(--ink);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  /* Product window (Cursor) */
+  .s-window {
+    position: relative;
+    border-radius: 8px;
+    background: var(--surface);
+    box-shadow: var(--shadow-window);
+    overflow: hidden;
+  }
+  .s-window-bar {
+    display: grid;
+    grid-template-columns: 60px 1fr 60px;
+    align-items: center;
+    height: 38px;
+    padding: 0 14px;
+    background: var(--sage);
+    box-shadow: inset 0 -1px 0 var(--line);
+  }
+  .s-dots {
+    display: flex;
+    gap: 6px;
+  }
+  .s-dots span {
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    background: #d6d2c8;
+  }
+  .s-window-title {
+    text-align: center;
+    color: var(--muted);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .s-window-body {
+    padding: clamp(14px, 2vw, 24px);
+  }
+
+  /* Hero demo */
+  .s-demo {
+    display: grid;
+    grid-template-columns: 1fr 1.05fr;
+    gap: clamp(14px, 2vw, 24px);
+  }
+  .s-demo-strip {
+    position: relative;
+    height: 112px;
+    border-radius: 4px;
+    background: var(--forest);
+    padding: 30px 12px 12px;
+  }
+  .s-demo-bars {
+    position: absolute;
+    inset: 30px 12px 12px;
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+  }
+  .s-demo-bars span {
+    flex: 1;
+    border-radius: 1px;
+    background: #3a5243;
+  }
+  .s-demo-bars span[data-on="true"] {
+    background: var(--lime);
+  }
+  /* Same trick as the hero: a full-width box moved by its own width carries the line across. */
+  .s-demo-track {
+    position: absolute;
+    inset: 8px 12px;
+    pointer-events: none;
+  }
+  .s-demo-head {
+    position: absolute;
+    inset: 0;
+    transition: transform 1100ms var(--ease-io);
+  }
+  .s-demo-head > span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 2px;
+    margin-left: -1px;
+    background: #fff;
+  }
+  .s-demo-head > span::before {
+    content: "";
+    position: absolute;
+    top: -2px;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    border-radius: 9999px;
+    background: #fff;
+  }
+  .s-demo-time {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 6px;
+    color: var(--muted);
+  }
+  /* The left column stretches to the posts' height; the said box takes the rest of it. */
+  .s-demo-left {
+    display: flex;
+    flex-direction: column;
+  }
+  .s-demo-left .s-said {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+  }
+  .s-moments {
+    display: grid;
+    gap: 6px;
+    margin-top: auto;
+    padding-top: 16px;
+  }
+  .s-moments li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 30px;
+    padding: 0 10px;
+    border-radius: 4px;
+    background: var(--surface);
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .s-moments li[data-state="typing"] {
+    color: var(--ink);
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  .s-moment-time {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--sage);
+    color: var(--ink);
+  }
+  .s-moments li[data-state="done"] .s-moment-time {
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+  .s-moment-state {
+    margin-left: auto;
+  }
+  .s-said {
+    margin-top: 16px;
+    padding: 16px;
+    border-radius: 4px;
+    background: var(--sage);
+  }
+  .s-said blockquote {
+    margin-top: 6px;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .s-swap {
+    animation: s-swap 500ms var(--ease) both;
+  }
+  .s-tabs {
+    position: relative;
+    display: flex;
+    gap: 22px;
+    box-shadow: inset 0 -1px 0 var(--line);
+  }
+  .s-tab {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    font-size: 14px;
+    color: var(--muted);
+    transition: color 200ms ease;
+  }
+  .s-tab[aria-selected="true"],
+  .s-tab[data-active="true"] {
+    color: var(--ink);
+  }
+  .s-tab-ink {
+    pointer-events: none;
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    background: var(--ink);
+    transition:
+      transform 350ms var(--ease),
+      width 350ms var(--ease);
+  }
+  .s-tab[data-active="true"]::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 2px;
+    background: var(--ink);
+  }
+  /* The thread that types itself */
+  .s-thread {
+    display: grid;
+    gap: 10px;
+    margin-top: 14px;
+  }
+  .s-tpost {
+    display: flex;
+    gap: 12px;
+    padding: 14px 16px;
+    border-radius: 6px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  .s-tpost > div {
+    flex: 1;
+    min-width: 0;
+  }
+  .s-tpost .s-avatar {
+    flex: none;
+  }
+  /* A post still to come shows as a faint skeleton of its own size, the way the studio streams. */
+  .s-tpost {
+    transition: opacity 300ms ease;
+  }
+  .s-tpost[data-state="wait"] {
+    opacity: 0.5;
+  }
+  .s-tpost[data-state="wait"] .s-tpost-text > * {
+    visibility: hidden;
+  }
+  .s-tpost[data-state="wait"] .s-tpost-text {
+    background: linear-gradient(transparent 0.42em, var(--sage) 0.42em, var(--sage) 1.12em, transparent 1.12em) 0 0 / 100% 1.55em
+      repeat-y;
+  }
+  .s-tpost-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px 10px;
+    font-size: 14px;
+  }
+  .s-tpost-text {
+    margin-top: 6px;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  /* Timestamp chips land with a slight overshoot. */
+  .s-chip-in[data-on="false"] {
+    visibility: hidden;
+  }
+  .s-chip-in[data-on="true"] {
+    animation: s-chip-in 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .s-demo-foot {
+    display: flex;
+    justify-content: flex-end;
+    margin-top: 12px;
+  }
+  @keyframes s-chip-in {
+    0% {
+      opacity: 0;
+      transform: translateY(8px) scale(0.6);
+    }
+    60% {
+      opacity: 1;
+      transform: translateY(-2px) scale(1.08);
+    }
+    100% {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  .s-post {
+    margin-top: 16px;
+    padding: 16px;
+    border-radius: 4px;
+    box-shadow: 0 0 0 1px var(--line);
+    min-height: 196px;
+  }
+  .s-post-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+  }
+  .s-avatar {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    border-radius: 9999px;
+    background: var(--forest);
+    color: var(--lime);
+    font-size: 12px;
+    font-weight: 600;
+  }
+  .s-post-text {
+    margin-top: 12px;
+    font-size: 15px;
+    line-height: 1.6;
+    white-space: pre-wrap;
+  }
+  .s-caret {
+    display: inline-block;
+    width: 2px;
+    height: 1.1em;
+    margin-left: 1px;
+    vertical-align: -0.2em;
+    background: var(--accent);
+    animation: caret-blink 1s steps(1) infinite;
+  }
+  .s-post-foot {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 14px;
+    color: var(--muted);
+  }
+  .s-receipt {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  /* Proof: drag the playhead. A real range input lies over the strip; its 24px invisible thumb is
+     centred on the drawn playhead, so the thumb travels exactly the width of the bars. */
+  .s-proof {
+    position: relative;
+    border-radius: 6px;
+    background: var(--forest);
+  }
+  .s-proof-strip {
+    position: relative;
+    height: 128px;
+  }
+  .s-proof-bars {
+    position: absolute;
+    inset: 30px 12px 12px;
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+  }
+  .s-proof-bars span {
+    flex: 1;
+    border-radius: 1px;
+    background: #3a5243;
+  }
+  .s-proof-bars span[data-on="true"] {
+    background: var(--lime);
+  }
+  .s-proof-tick {
+    position: absolute;
+    top: 12px;
+    width: 6px;
+    height: 6px;
+    margin-left: -3px;
+    border-radius: 9999px;
+    background: #6f8a78;
+    transition: transform 200ms var(--ease);
+  }
+  .s-proof-tick[data-on="true"] {
+    background: var(--lime);
+    transform: scale(1.5);
+  }
+  .s-proof-track {
+    position: absolute;
+    inset: 22px 12px 6px;
+    pointer-events: none;
+  }
+  .s-proof-head {
+    position: absolute;
+    inset: 0;
+    transition: transform 80ms linear;
+  }
+  .s-proof-head span {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 2px;
+    margin-left: -1px;
+    border-radius: 2px;
+    background: #f4f3ee;
+  }
+  .s-proof-head span::before {
+    content: "";
+    position: absolute;
+    top: -3px;
+    left: 50%;
+    width: 10px;
+    height: 10px;
+    margin-left: -5px;
+    border-radius: 9999px;
+    background: #f4f3ee;
+  }
+  .s-proof-range {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 128px;
+    margin: 0;
+    -webkit-appearance: none;
+    appearance: none;
+    background: transparent;
+    border-radius: 6px;
+    cursor: ew-resize;
+    touch-action: pan-y;
+  }
+  .s-proof-range::-webkit-slider-runnable-track {
+    height: 128px;
+    background: transparent;
+  }
+  .s-proof-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 24px;
+    height: 128px;
+    border: 0;
+    background: transparent;
+  }
+  .s-proof-range::-moz-range-track {
+    height: 128px;
+    background: transparent;
+  }
+  .s-proof-range::-moz-range-thumb {
+    width: 24px;
+    height: 128px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  .s-proof-range:focus {
+    outline: none;
+  }
+  .s-proof-range:focus-visible {
+    outline: 3px solid var(--lime);
+    outline-offset: 3px;
+  }
+  .s-proof-time {
+    display: flex;
+    justify-content: space-between;
+    padding: 0 12px 10px;
+    color: #b8c2bc;
+  }
+  .s-proof-now {
+    color: var(--lime);
+    font-weight: 600;
+  }
+  .s-proof-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 14px;
+  }
+  .s-proof-card {
+    padding: 18px 20px;
+    border-radius: 6px;
+    background: var(--sage);
+  }
+  .s-proof-card[data-tone="lime"] {
+    background: color-mix(in oklab, var(--lime) 38%, var(--surface));
+  }
+  .s-proof-card h3 {
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .s-proof-card h3 b {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .s-proof-card blockquote,
+  .s-proof-card p {
+    margin-top: 10px;
+    font-size: 1.0625rem;
+    line-height: 1.55;
+  }
+  .s-proof-note {
+    margin-top: 14px;
+    font-size: 14px;
+    color: var(--muted);
+  }
+  /* Every variant shares one grid cell: the cell is as tall as the longest, so swaps never move layout. */
+  .s-stack {
+    display: grid;
+  }
+  .s-stack > * {
+    grid-area: 1 / 1;
+  }
+  .s-stack > [data-active="false"] {
+    visibility: hidden;
+  }
+  .s-swap-in {
+    animation: s-swap-in 450ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  @keyframes s-swap-in {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @media (max-width: 720px) {
+    .s-proof-pair {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  /* Facts row */
+  .s-facts {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    border-radius: 6px;
+    box-shadow: 0 0 0 1px var(--line);
+    background: var(--surface);
+  }
+  .s-fact {
+    padding: 24px;
+  }
+  .s-fact + .s-fact {
+    box-shadow: inset 1px 0 0 var(--line);
+  }
+  .s-fact p {
+    margin-top: 10px;
+    font-family: var(--font-display);
+    font-weight: var(--display-text-weight);
+    font-size: 1.2rem;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+  }
+
+  /* Feature rows (Cursor) */
+  .s-feature {
+    display: grid;
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    gap: clamp(32px, 5vw, 80px);
+    align-items: center;
+  }
+  .s-feature[data-flip="true"] {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+  }
+  .s-feature[data-flip="true"] > :first-child {
+    order: 2;
+  }
+  .s-feature-copy .s-h2 {
+    margin-top: 16px;
+  }
+  .s-feature-copy .s-lead {
+    margin-top: 18px;
+  }
+  .s-ticks {
+    margin-top: 24px;
+    display: grid;
+    gap: 10px;
+  }
+  .s-ticks li {
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .s-ticks svg {
+    flex: none;
+    margin-top: 3px;
+    color: var(--accent);
+  }
+  .s-wide-head {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    gap: clamp(24px, 4vw, 64px);
+    align-items: end;
+    margin-bottom: clamp(32px, 4vw, 56px);
+  }
+  .s-backdrop {
+    padding: clamp(14px, 3vw, 40px);
+    border-radius: 8px;
+    background: var(--sage);
+  }
+
+  /* Verdicts */
+  .s-verdicts li {
+    display: grid;
+    grid-template-columns: 64px 1fr auto;
+    gap: 14px;
+    align-items: start;
+    padding: 14px 4px;
+  }
+  .s-verdicts li + li {
+    box-shadow: inset 0 1px 0 var(--line);
+  }
+  .s-verdicts q {
+    font-size: 15px;
+  }
+  .s-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  .s-badge[data-v="Verified"] {
+    background: var(--lime);
+    color: var(--forest);
+  }
+  .s-badge[data-v="Paraphrased"] {
+    background: var(--warn-soft);
+    color: var(--warn);
+  }
+  .s-badge[data-v="Not found"] {
+    background: var(--ink);
+    color: var(--paper);
+  }
+
+  /* Forest band (Wise) */
+  .s-forest {
+    --muted: #a9b8ac;
+    background: var(--forest);
+    color: #eef0e8;
+  }
+  .s-forest .s-kicker::before {
+    background: var(--lime);
+  }
+  .s-forest :focus-visible {
+    outline-color: var(--lime);
+  }
+  .s-forest .s-h2 em {
+    font-style: normal;
+    color: var(--lime);
+  }
+  .s-steps {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: clamp(16px, 2vw, 24px);
+    margin-top: clamp(40px, 5vw, 64px);
+  }
+  .s-step {
+    padding: 28px;
+    border-radius: 6px;
+    background: var(--forest-2);
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
+    transition: transform 300ms var(--ease);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .s-step:hover {
+      transform: translateY(-4px);
+    }
+  }
+  .s-step-n {
+    color: var(--lime);
+  }
+  .s-step h3 {
+    margin-top: 40px;
+  }
+  .s-step p {
+    margin-top: 10px;
+    color: #c5cfc6;
+  }
+  .s-wave {
+    display: block;
+    width: 100%;
+    height: auto;
+    margin-top: clamp(40px, 5vw, 64px);
+  }
+  .s-wave .w {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: s-wave 1.6s ease-in-out infinite;
+    animation-delay: calc(var(--i) * -90ms);
+  }
+  /* Lines write themselves left to right with scaleX, not stroke-dashoffset, which cannot be composited. */
+  .s-wave .ln {
+    transform-box: fill-box;
+    transform-origin: left center;
+    animation: s-draw 3.2s var(--ease) infinite;
+    animation-delay: calc(var(--i) * 260ms);
+  }
+  .s-wave[data-paused="true"] :is(.w, .ln, .pulse) {
+    animation-play-state: paused;
+  }
+  .s-wave .pulse {
+    animation: s-travel 3.2s var(--ease-io) infinite;
+  }
+
+  /* Who it's for: two photographs of creators beside the copy. */
+  .s-creators {
+    display: grid;
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+    gap: clamp(32px, 5vw, 72px);
+    align-items: center;
+  }
+  .s-creators-photos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+  }
+  .s-creator:nth-child(2) {
+    margin-top: clamp(32px, 5vw, 64px);
+  }
+  .s-creator-frame {
+    position: relative;
+    aspect-ratio: 4 / 5;
+    overflow: hidden;
+    border-radius: 16px;
+    background: var(--sage);
+  }
+  .s-creator figcaption {
+    margin-top: 10px;
+    color: var(--muted);
+  }
+
+  /* Pricing */
+  .s-plans {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+    margin-top: clamp(40px, 5vw, 64px);
+    align-items: stretch;
+  }
+  .s-plan {
+    display: flex;
+    flex-direction: column;
+    padding: 28px;
+    border-radius: 6px;
+    background: var(--surface);
+    box-shadow: 0 0 0 1px var(--line);
+  }
+  .s-plan[data-featured="true"] {
+    --muted: #a9b8ac;
+    background: var(--forest);
+    color: #eef0e8;
+    box-shadow: none;
+  }
+  .s-price {
+    margin-top: 20px;
+    font-family: var(--font-display);
+    font-weight: var(--display-weight);
+    font-size: 4rem;
+    line-height: 1;
+    letter-spacing: var(--display-tracking);
+  }
+  .s-plan ul {
+    margin-top: 24px;
+    display: grid;
+    gap: 10px;
+    flex: 1;
+    font-size: 15px;
+  }
+  .s-plan li {
+    display: flex;
+    gap: 10px;
+  }
+  .s-plan li svg {
+    flex: none;
+    margin-top: 4px;
+    color: var(--accent);
+  }
+  .s-plan[data-featured="true"] li svg {
+    color: var(--lime);
+  }
+  .s-soon {
+    margin-left: 6px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: color-mix(in oklab, currentColor 12%, transparent);
+    font-family: var(--font-mono);
+    font-size: 11px;
+  }
+  .s-plan-cta {
+    margin-top: 28px;
+  }
+  .s-plan-cta > a,
+  .s-plan-cta > div > button,
+  .s-plan-cta > button {
+    width: 100%;
+  }
+  /* PlanCta's own markup, reshaped to this page. */
+  .s-plan-cta > p {
+    margin: 0 !important;
+    padding: 12px 14px;
+    border-radius: 4px !important;
+    background: color-mix(in oklab, currentColor 10%, transparent) !important;
+    color: inherit !important;
+    font-size: 14px;
+    text-align: center;
+  }
+  .s-plan[data-featured="true"] .s-plan-cta > p {
+    background: rgb(255 255 255 / 0.08) !important;
+    color: #eef0e8 !important;
+  }
+
+  /* FAQ */
+  .s-faq {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0 clamp(24px, 4vw, 64px);
+    margin-top: clamp(40px, 5vw, 64px);
+  }
+  .s-faq-item {
+    box-shadow: inset 0 -1px 0 var(--line);
+  }
+  .s-faq summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 64px;
+    padding: 12px 0;
+    cursor: pointer;
+    list-style: none;
+    font-family: var(--font-display);
+    font-weight: var(--display-text-weight);
+    font-size: 1.25rem;
+    letter-spacing: -0.01em;
+  }
+  .s-faq summary::-webkit-details-marker {
+    display: none;
+  }
+  .s-faq summary:focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  .s-faq .s-plus {
+    flex: none;
+    transition: transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .s-faq-item[open] .s-plus {
+    transform: rotate(45deg);
+  }
+  .s-faq-a p {
+    padding-bottom: 20px;
+    max-width: 58ch;
+    color: var(--muted);
+  }
+  /* Enhancement: the answer's box grows with grid rows 0fr to 1fr, the one animated height on the
+     page. content-visibility is transitioned as a discrete value so closing animates too. */
+  @supports selector(::details-content) {
+    .s-faq-item::details-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition:
+        grid-template-rows 300ms cubic-bezier(0.2, 0.8, 0.2, 1),
+        content-visibility 300ms allow-discrete;
+    }
+    .s-faq-item[open]::details-content {
+      grid-template-rows: 1fr;
+    }
+    .s-faq-a {
+      min-height: 0;
+      overflow: hidden;
+    }
+  }
+
+  /* Closing band */
+  .s-close {
+    text-align: center;
+  }
+  .s-close .s-display {
+    margin-inline: auto;
+    max-width: 14ch;
+    color: #eef0e8;
+  }
+  .s-close .s-display em {
+    font-style: var(--display-em-style);
+    color: var(--lime);
+  }
+
+  /* Footer */
+  .s-footer {
+    background: var(--ink);
+    color: #d9d7cf;
+    padding-block: clamp(56px, 7vw, 96px) clamp(40px, 5vw, 64px);
+    overflow: hidden;
+  }
+  .s-footer :focus-visible {
+    outline-color: var(--lime);
+  }
+  .s-footer-cols {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1fr 2fr;
+    gap: 32px;
+  }
+  .s-footer h2 {
+    color: #fff;
+    font-size: 14px;
+    font-weight: 500;
+  }
+  .s-footer ul {
+    margin-top: 12px;
+    display: grid;
+    gap: 2px;
+    font-size: 14px;
+  }
+  .s-footer ul a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 32px;
+    color: #a9a79f;
+    transition: color 200ms ease;
+  }
+  .s-footer ul a:hover {
+    color: #fff;
+  }
+  /* Scroll entrances: CSS only, so nothing stays hidden if scripting fails. */
+  @media (prefers-reduced-motion: no-preference) {
+    @supports (animation-timeline: view()) {
+      .s-page [data-reveal] {
+        animation: s-rise linear both;
+        animation-timeline: view();
+        animation-range: entry 0% entry 45%;
+      }
+      .s-page [data-reveal="2"] {
+        animation-range: entry 6% entry 51%;
+      }
+      .s-page [data-reveal="3"] {
+        animation-range: entry 12% entry 57%;
+      }
+      .s-page [data-reveal="window"] {
+        animation: s-window linear both;
+        animation-timeline: view();
+        animation-range: entry 0% cover 35%;
+      }
+      .s-verdicts li {
+        animation: s-tick linear both;
+        animation-timeline: view();
+        animation-range: entry 10% entry 70%;
+      }
+    }
+  }
+
+  @keyframes s-rise {
+    from {
+      opacity: 0;
+      transform: translateY(18px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes s-window {
+    from {
+      opacity: 0.4;
+      transform: translateY(48px) scale(0.97);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes s-tick {
+    from {
+      opacity: 0;
+      transform: translateX(-12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes s-swap {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes s-pop {
+    from {
+      opacity: 0;
+      transform: scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes s-wave {
+    0%,
+    100% {
+      transform: scaleY(0.35);
+    }
+    50% {
+      transform: scaleY(1);
+    }
+  }
+  @keyframes s-draw {
+    0% {
+      transform: scaleX(0);
+      opacity: 1;
+    }
+    45%,
+    80% {
+      transform: scaleX(1);
+      opacity: 1;
+    }
+    100% {
+      transform: scaleX(1);
+      opacity: 0;
+    }
+  }
+  @keyframes s-travel {
+    0% {
+      transform: translateX(0);
+      opacity: 0;
+    }
+    15% {
+      opacity: 1;
+    }
+    85% {
+      opacity: 1;
+    }
+    100% {
+      transform: translateX(260px);
+      opacity: 0;
+    }
+  }
+
+  /* Tablet and phone */
+  @media (max-width: 960px) {
+    .s-nav-links,
+    .s-nav-signin {
+      display: none;
+    }
+    .s-menu {
+      display: block;
+    }
+    .s-demo,
+    .s-feature,
+    .s-feature[data-flip="true"],
+    .s-wide-head {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .s-feature[data-flip="true"] > :first-child {
+      order: 0;
+    }
+    .s-facts {
+      grid-template-columns: repeat(2, 1fr);
+    }
+    .s-fact:nth-child(3) {
+      box-shadow: inset 0 1px 0 var(--line);
+    }
+    .s-fact:nth-child(4) {
+      box-shadow:
+        inset 1px 0 0 var(--line),
+        inset 0 1px 0 var(--line);
+    }
+    .s-steps,
+    .s-plans {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .s-creators {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .s-faq {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .s-footer-cols {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  @media (max-width: 560px) {
+    .s-cmd-box {
+      flex-wrap: wrap;
+    }
+    .s-cmd-icon {
+      display: none;
+    }
+    .s-cmd input {
+      padding-inline: 10px;
+    }
+    .s-cmd .s-btn {
+      width: 100%;
+    }
+    .s-hero-copy {
+      text-align: left;
+    }
+    .s-hero-copy .s-display,
+    .s-hero-copy .s-lead {
+      margin-inline: 0;
+    }
+    .s-cmd-under {
+      justify-content: flex-start;
+    }
+    .s-verdicts li {
+      grid-template-columns: 1fr;
+      gap: 6px;
+    }
+    .s-window-bar {
+      grid-template-columns: 44px 1fr 8px;
+    }
+  }
+
+  /* Wide screens: copy on the left, the waveform becoming posts on the right. */
+  @media (min-width: 1024px) {
+    .s-hero-grid {
+      grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    }
+    .s-hero-copy {
+      text-align: left;
+    }
+    .s-hero-copy .s-display,
+    .s-hero-copy .s-lead,
+    .s-hero-copy .s-cmd {
+      margin-inline: 0;
+    }
+    .s-hero-copy .s-lead {
+      max-width: 46ch;
+    }
+    /* Sized so each line of the headline stays one line in the narrower copy column. */
+    .s-hero-copy .s-display {
+      font-size: clamp(3.4rem, 5.6vw, 5.75rem);
+    }
+    .s-hero-copy .s-cmd {
+      max-width: 600px;
+    }
+    .s-hero-copy .s-cmd-under {
+      justify-content: flex-start;
+    }
+    .s-viz {
+      margin-inline: 0 0;
+      margin-left: auto;
+    }
+  }
+
+  /* Touch screens: every link and control reaches 44 by 44 through padding or an invisible area,
+     never by drawing it bigger. */
+  @media (pointer: coarse) {
+    .s-footer ul {
+      gap: 0;
+    }
+    .s-footer ul a {
+      min-height: 44px;
+      min-width: 44px;
+    }
+  }
+}
+
+/* Reduced motion: keep the fades that explain, drop the travel and the loops. */
+@media (prefers-reduced-motion: reduce) {
+  .s-hero-in,
+  .s-swap,
+  .s-swap-in,
+  .s-tpost,
+  .s-chip-in {
+    animation: none !important;
+  }
+  .s-wave .w,
+  .s-wave .ln,
+  .s-wave .pulse {
+    animation: none !important;
+  }
+  .s-demo-head {
+    transition: none;
+  }
+  .s-replay {
+    display: none;
+  }
+  .s-faq .s-plus,
+  .s-btn,
+  .s-btn .s-arrow,
+  .s-btn-ink::after,
+  .s-proof-head,
+  .s-proof-tick {
+    transition: none !important;
+  }
+  .s-btn-ink:hover {
+    transform: none;
+  }
+  /* On its own: in a selector list, an unknown pseudo-element would drop the whole rule. */
+  .s-faq-item::details-content {
+    transition: none !important;
+  }
+}

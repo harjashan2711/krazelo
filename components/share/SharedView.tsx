@@ -9,6 +9,7 @@ import { copyToClipboard } from "@/lib/download";
 import { decodeShare, type SharedWork } from "@/lib/share-link";
 import { formatTimecode } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { PRODUCT_NAME } from "@/lib/site";
 
 type State = { status: "loading" } | { status: "invalid" } | { status: "ready"; work: SharedWork };
 
@@ -79,7 +80,7 @@ export function SharedView() {
       <div className="mx-auto max-w-[560px] py-24 text-center">
         <h1 className="heading text-3xl">This link doesn&apos;t open</h1>
         <p className="mt-3 text-muted">
-          It may have been cut short when it was pasted, or it was made by a different version of ScriptMatrix. Ask the
+          It may have been cut short when it was pasted, or it was made by a different version of {PRODUCT_NAME}. Ask the
           person who sent it for a new one.
         </p>
         <Link href="/studio" className={cn(buttonVariants({ variant: "primary", size: "lg" }), "mt-8")}>
@@ -90,7 +91,7 @@ export function SharedView() {
   }
 
   const { work } = state;
-  const name = work.name.trim() || work.author || "ScriptMatrix";
+  const name = work.name.trim() || work.author || PRODUCT_NAME;
   const handle = handleFor(name);
   const total = work.thread.length;
   const thread = work.thread.map((p, i) => `${i + 1}/${total} ${p.text}`).join("\n\n");
@@ -100,7 +101,7 @@ export function SharedView() {
     <article className="mx-auto w-full max-w-[860px] space-y-12 px-4 py-12 sm:px-6 sm:py-16">
       <header>
         <p className="text-sm font-medium text-accent">Shared with you</p>
-        <h1 className="display mt-3 text-[clamp(2rem,5vw,3.5rem)]">{work.title || "A set of posts"}</h1>
+        <h1 className="mt-3 text-[clamp(2rem,5vw,3.5rem)] font-semibold leading-[1.02] tracking-[-0.03em]">{work.title || "A set of posts"}</h1>
         <p className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted">
           <span>{work.author}</span>
           {isVideo && (
@@ -181,7 +182,7 @@ export function SharedView() {
         <div className="relative z-10">
           <h2 className="display text-fade mx-auto max-w-[16ch] text-[clamp(1.75rem,4vw,2.75rem)]">Turn your own video into a week of posts.</h2>
           <Link href="/studio" className={cn(buttonVariants({ variant: "primary", size: "lg" }), "mt-6 rounded-full px-8")}>
-            Try ScriptMatrix
+            Try {PRODUCT_NAME}
           </Link>
           <p className="mt-3 text-sm text-muted">Free to start. No card.</p>
         </div>

@@ -22,7 +22,7 @@ export function RestyleSheet({
       <SheetContent title="Write it again" description="Same video, a different style.">
         <div className="space-y-5">
           <StyleChips video={video} />
-          <p className="rounded-[var(--radius-control)] border bg-warn-soft p-3 text-sm text-warn">
+          <p className="bg-warn-soft p-3 text-sm text-warn">
             This replaces all five formats, including any edits you made. Copy anything you want to keep first.
           </p>
           <Button

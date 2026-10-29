@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Geist, JetBrains_Mono, Literata } from "next/font/google";
+import { Geist, Geist_Mono } from "next/font/google";
+import { DISPLAY_FACE, PRODUCT_NAME } from "@/lib/site";
 import "./globals.css";
 
 const geist = Geist({
@@ -8,25 +9,9 @@ const geist = Geist({
   display: "swap",
 });
 
-// Variable axes are requested so the display style can use optical size and width.
-const bricolage = Bricolage_Grotesque({
+const geistMono = Geist_Mono({
   subsets: ["latin"],
-  variable: "--font-bricolage",
-  axes: ["opsz", "wdth"],
-  display: "swap",
-});
-
-const literata = Literata({
-  subsets: ["latin"],
-  variable: "--font-literata",
-  style: ["normal", "italic"],
-  display: "swap",
-});
-
-const jetbrains = JetBrains_Mono({
-  subsets: ["latin"],
-  variable: "--font-jetbrains",
-  weight: ["400", "500"],
+  variable: "--font-geist-mono",
   display: "swap",
 });
 
@@ -35,37 +20,40 @@ const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#07080b" },
-    { media: "(prefers-color-scheme: dark)", color: "#07080b" },
-  ],
+  themeColor: "#f7f6f2",
 };
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: "ScriptMatrix: turn one video into a week of posts",
-    template: "%s · ScriptMatrix",
+    default: `${PRODUCT_NAME}: turn one video into a week of posts`,
+    template: `%s · ${PRODUCT_NAME}`,
   },
   description:
     "Paste a YouTube link or transcript and get an X thread, LinkedIn post, hooks, clip quotes and a newsletter, each tied to the moment it was spoken and checked against the real transcript.",
   openGraph: {
-    title: "ScriptMatrix: one video, a week of posts",
+    title: `${PRODUCT_NAME}: one video, a week of posts`,
     description:
       "Turn a YouTube video into an X thread, LinkedIn post and newsletter with timestamps and verified quotes.",
     type: "website",
-    siteName: "ScriptMatrix",
+    siteName: PRODUCT_NAME,
   },
   twitter: {
     card: "summary_large_image",
-    title: "ScriptMatrix: one video, a week of posts",
+    title: `${PRODUCT_NAME}: one video, a week of posts`,
     description:
       "Turn a YouTube video into an X thread, LinkedIn post and newsletter with timestamps and verified quotes.",
   },
 };
 
-// Runs before first paint so a saved theme never flashes. Dark is the default; only an explicit choice of light overrides it.
-const themeScript = `(function(){try{var t=localStorage.getItem('scriptmatrix_theme');if(t!=='light'&&t!=='dark'){t='dark'}document.documentElement.setAttribute('data-theme',t)}catch(e){}})();`;
+// The file each display face needs first (Erode's italic loads only if used).
+const DISPLAY_FONT_FILE = {
+  bricolage: "/fonts/bricolage/BricolageGrotesque-Latin.woff2",
+  erode: "/fonts/erode/Erode-Variable.woff2",
+} as const;
+
+// Runs before first paint so a saved theme never flashes. Light is the default; only an explicit choice of dark overrides it.
+const themeScript = `(function(){try{var t=localStorage.getItem('scriptmatrix_theme');if(t!=='light'&&t!=='dark'){t='light'}document.documentElement.setAttribute('data-theme',t)}catch(e){}})();`;
 
 export default function RootLayout({
   children,
@@ -74,12 +62,15 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      data-theme="dark"
+      data-theme="light"
+      data-display={DISPLAY_FACE}
       data-scroll-behavior="smooth"
-      className={`${geist.variable} ${bricolage.variable} ${literata.variable} ${jetbrains.variable}`}
+      className={`${geist.variable} ${geistMono.variable}`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        {/* The display face is preloaded: every page's first heading is set in it. */}
+        <link rel="preload" href={DISPLAY_FONT_FILE[DISPLAY_FACE]} as="font" type="font/woff2" crossOrigin="anonymous" />
       </head>
       <body className="min-h-screen bg-paper font-ui text-ink antialiased overflow-x-hidden">
         {children}

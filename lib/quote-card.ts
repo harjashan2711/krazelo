@@ -1,5 +1,6 @@
 import { formatTimecode } from "./format";
 import type { Timeline } from "./types";
+import { PRODUCT_NAME } from "@/lib/site";
 
 export const CARD_WIDTH = 1080;
 export const CARD_HEIGHT = 1350;
@@ -47,9 +48,11 @@ const cssVar = (name: string, fallback: string) => {
 
 /** Draw a 1080 by 1350 quote card, the size Instagram and LinkedIn feeds crop least. */
 export async function renderQuoteCard(input: QuoteCardInput): Promise<Blob> {
-  const display = cssVar("--font-bricolage", "system-ui");
-  const reading = cssVar("--font-literata", "Georgia, serif");
-  const mono = cssVar("--font-jetbrains", "ui-monospace, monospace");
+  // The card is content the user makes and downloads, so it never uses Erode: its licence covers our
+  // own interface and headlines only. Geist and a system serif instead.
+  const display = cssVar("--font-geist", "system-ui");
+  const reading = "Georgia, 'Times New Roman', serif";
+  const mono = display;
   // Fonts load on first use; ask for the weights the card draws before measuring anything.
   await Promise.all([
     document.fonts.load(`700 40px ${display}`),
@@ -63,33 +66,22 @@ export async function renderQuoteCard(input: QuoteCardInput): Promise<Blob> {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("This browser can't draw the card.");
 
-  // Ground and glow.
-  ctx.fillStyle = "#07080b";
+  // Flat ink ground, as on the page's dark fields.
+  ctx.fillStyle = "#232323";
   ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
-  for (const [x, y, r, color] of [
-    [250, 160, 560, "rgba(91,107,255,0.55)"],
-    [880, 260, 480, "rgba(164,91,255,0.42)"],
-    [560, 640, 420, "rgba(46,197,255,0.16)"],
-  ] as const) {
-    const g = ctx.createRadialGradient(x, y, 0, x, y, r);
-    g.addColorStop(0, color);
-    g.addColorStop(1, "rgba(7,8,11,0)");
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, CARD_WIDTH, CARD_HEIGHT);
-  }
 
   const margin = 96;
   const maxWidth = CARD_WIDTH - margin * 2;
 
   // Opening mark.
-  ctx.fillStyle = "#8c9aff";
+  ctx.fillStyle = "#a1ffcb";
   ctx.font = `700 220px ${display}`;
   ctx.textBaseline = "alphabetic";
   ctx.fillText("“", margin - 8, 330);
 
   // Quote.
   const size = quoteFontSize(input.quote.length);
-  ctx.fillStyle = "#f3f4f7";
+  ctx.fillStyle = "#ffffff";
   ctx.font = `400 ${size}px ${reading}`;
   const lines = wrapText(input.quote, maxWidth, (s) => ctx.measureText(s).width);
   const lineHeight = Math.round(size * 1.28);
@@ -106,11 +98,11 @@ export async function renderQuoteCard(input: QuoteCardInput): Promise<Blob> {
 
   // Attribution.
   const baseY = CARD_HEIGHT - 330;
-  ctx.fillStyle = "#f3f4f7";
+  ctx.fillStyle = "#ffffff";
   ctx.font = `700 44px ${display}`;
   const attribution = wrapText(input.author || input.videoTitle, maxWidth, (s) => ctx.measureText(s).width)[0] ?? "";
   ctx.fillText(attribution, margin, baseY);
-  ctx.fillStyle = "#9ba2ae";
+  ctx.fillStyle = "#c4c4c4";
   ctx.font = `400 30px ${display}`;
   const source = wrapText(input.videoTitle, maxWidth - 220, (s) => ctx.measureText(s).width)[0] ?? "";
   ctx.fillText(source, margin, baseY + 48);
@@ -127,11 +119,11 @@ export async function renderQuoteCard(input: QuoteCardInput): Promise<Blob> {
   density.forEach((d, i) => {
     const h = Math.max(6, d * stripH);
     const played = (i + 0.5) / density.length <= markerAt;
-    ctx.fillStyle = played ? "#8795f5" : "#353b66";
+    ctx.fillStyle = played ? "#a1ffcb" : "#4d524f";
     ctx.fillRect(stripX + i * (barW + gap), stripY + stripH - h, barW, h);
   });
   const markerX = stripX + markerAt * maxWidth;
-  ctx.fillStyle = "#f3f4f7";
+  ctx.fillStyle = "#ffffff";
   ctx.fillRect(markerX - 2, stripY - 12, 4, stripH + 24);
   ctx.beginPath();
   ctx.arc(markerX, stripY - 14, 9, 0, Math.PI * 2);
@@ -139,12 +131,12 @@ export async function renderQuoteCard(input: QuoteCardInput): Promise<Blob> {
 
   // Footer: the second it was said, and the brand.
   ctx.font = `400 28px ${mono}`;
-  ctx.fillStyle = "#9ba2ae";
+  ctx.fillStyle = "#c4c4c4";
   ctx.fillText(`Said at ${formatTimecode(input.startSec)}`, margin, CARD_HEIGHT - 96);
   ctx.textAlign = "right";
   ctx.font = `700 30px ${display}`;
-  ctx.fillStyle = "#f3f4f7";
-  ctx.fillText("ScriptMatrix", CARD_WIDTH - margin, CARD_HEIGHT - 96);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(PRODUCT_NAME, CARD_WIDTH - margin, CARD_HEIGHT - 96);
   ctx.textAlign = "left";
 
   return new Promise((resolve, reject) =>

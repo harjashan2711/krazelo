@@ -1,8 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
-  <rect width="32" height="32" rx="7" fill="#0f1f26"/>
-  <rect x="5" y="15" width="3.2" height="9" rx="1.6" fill="#8fa6ad" opacity="0.7"/>
-  <rect x="10.3" y="10" width="3.2" height="14" rx="1.6" fill="#8fa6ad"/>
-  <rect x="15.6" y="6" width="3.2" height="18" rx="1.6" fill="#8ba2ff"/>
-  <rect x="20.9" y="12" width="3.2" height="12" rx="1.6" fill="#8fa6ad"/>
-  <rect x="26.2" y="16" width="2" height="8" rx="1" fill="#8fa6ad" opacity="0.6"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" role="img" aria-label="Krazelo">
+<rect width="32" height="32" rx="8" fill="#14271F"/>
+<path fill="#F7F6F2" d="M9.61 23.09V6.99H13.24V15.52Q14.02 15.11 14.59 14.58Q15.15 14.05 15.54 13.44Q15.93 12.83 16.17 12.2Q16.41 11.57 16.58 10.95H20.85Q20.6 11.87 20.13 12.73Q19.66 13.59 18.97 14.34Q18.28 15.09 17.37 15.68Q16.46 16.28 15.36 16.67V16.86Q16.78 16.63 17.69 16.8Q18.6 16.97 19.13 17.44Q19.66 17.91 19.95 18.63Q20.23 19.34 20.39 20.21L20.92 23.09H16.9L16.64 21.07Q16.55 20.33 16.39 19.69Q16.23 19.04 15.77 18.64Q15.31 18.24 14.32 18.24H13.24V23.09Z"/>
+<path fill="#B9E86E" d="M21.5 4H26.5A2.5 2.5 0 0 1 26.5 9H21.5A2.5 2.5 0 0 1 21.5 4Z"/>
 </svg>

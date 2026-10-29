@@ -1,9 +1,6 @@
 "use client";
 
-import { Copy } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import type { SectionState } from "@/hooks/useGeneration";
-import { copyToClipboard } from "@/lib/download";
 import {
   CAPTION_LABELS,
   CAPTION_LIMITS,
@@ -17,6 +14,7 @@ import {
 import type { Campaign, ExtraId } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { PanelShell } from "./Channels";
+import { CopyButton } from "./CopyButton";
 import { EditableBlock } from "./EditableBlock";
 
 export interface ExtraPanelProps {
@@ -46,15 +44,7 @@ const shell = (id: ExtraId, props: ExtraPanelProps, hasContent: boolean, childre
 );
 
 const CopyAll = ({ text, label, onCopied }: { text: string; label: string; onCopied: (label: string) => void }) => (
-  <Button
-    variant="outline"
-    size="sm"
-    onClick={async () => {
-      if (await copyToClipboard(text)) onCopied(label);
-    }}
-  >
-    <Copy /> Copy
-  </Button>
+  <CopyButton variant="outline" size="sm" text={() => text} onCopied={() => onCopied(label)} />
 );
 
 // --- Blog article -----------------------------------------------------------------------------

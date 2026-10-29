@@ -1,0 +1,13 @@
+BricolageGrotesque-Variable.woff2 is the official variable web font, byte for byte, from
+https://github.com/ateliertriay/bricolage (commit 84745e5b96261ae5f8c6c856e262fe78d1d6efdd),
+published there as fonts/webfonts/BricolageGrotesque[opsz,wdth,wght].woff2.
+Only the file name differs: square brackets cannot be served as a static file path.
+SHA-256: b51a8ebd169637e47cb7db430431ab3e122d2f09b03ee2a03ea06f4cb46f1a8e
+Licence: SIL Open Font License 1.1, see OFL.txt beside it.
+
+BricolageGrotesque-Latin.woff2 (the file the site loads) is made from the file above with fontTools 4.68.0
+(the OFL permits modified versions; this font declares no Reserved Font Name):
+  fonttools varLib.instancer BricolageGrotesque-Variable.woff2 wdth=100 wght=540:720 opsz=18:96 -o inst.ttf
+  fonttools subset inst.ttf --unicodes="U+0020-007E,U+00A0-00FF,U+0131,U+0152-0153,U+2010-2027,U+2030,U+2039-203A,U+20AC,U+2122,U+2190-2193,U+2212" --layout-features='*' --flavor=woff2 --output-file=BricolageGrotesque-Latin.woff2
+SHA-256: 4be72fdd19b41b5e585fbb9fc34d9289889a491bb14cc484616884e0583197d3
+The original stays here as the source; it is no longer requested by any page.

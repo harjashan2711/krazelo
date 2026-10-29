@@ -40,18 +40,17 @@ export function StartView({
   const seenIntro = useSyncExternalStore(introStore.subscribe, introStore.getSnapshot, () => true);
 
   return (
-    <div className="relative isolate overflow-hidden">
-      <div className="aurora" aria-hidden="true" />
-      <div className="relative z-10 mx-auto w-full max-w-[760px] px-4 pb-16 pt-12 sm:px-6 sm:pt-20">
-        <h1 className="display rise text-center text-[clamp(2.4rem,6vw,4rem)] text-fade" style={{ ["--i" as string]: 0 }}>
+    <main className="mx-auto w-full max-w-[760px] px-4 pb-16 pt-10 sm:px-6 sm:pt-20">
+      <div>
+        <h1 className="display rise text-[clamp(2.5rem,7vw,4.25rem)] sm:text-center" style={{ ["--i" as string]: 0 }}>
           What are we writing from?
         </h1>
-        <p className="rise mx-auto mt-4 max-w-[46ch] text-center text-lg text-muted" style={{ ["--i" as string]: 1 }}>
+        <p className="rise mt-4 max-w-[46ch] text-lg text-muted sm:mx-auto sm:text-center" style={{ ["--i" as string]: 1 }}>
           Paste a YouTube link. The first post starts typing in a few seconds, and you can edit while the rest arrives.
         </p>
 
         {notice && (
-          <p role="status" className="settle mt-7 flex items-start gap-2.5 rounded-[var(--radius-surface)] border bg-sage/60 p-3.5 text-sm">
+          <p role="status" className="settle mt-7 flex items-start gap-2.5 bg-sage p-3.5 text-sm">
             <Info className="mt-0.5 size-4 shrink-0 text-accent" aria-hidden="true" />
             <span>{notice}</span>
           </p>
@@ -67,7 +66,7 @@ export function StartView({
             <button
               type="button"
               onClick={() => introStore.set(true)}
-              className="font-medium text-accent underline underline-offset-4 hover:no-underline"
+              className="hit font-medium text-accent underline underline-offset-4 hover:no-underline"
             >
               Got it
             </button>
@@ -104,6 +103,6 @@ export function StartView({
           </div>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

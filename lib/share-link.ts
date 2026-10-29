@@ -3,7 +3,7 @@ import type { Campaign } from "./types";
 
 // A share link carries the posts inside the link itself, in the part after "#". Browsers never send
 // that part to a server, so there is nothing to store, nothing to pay for, and nothing to leak from
-// ScriptMatrix. The trade-off is that a link cannot be revoked: anyone who has it can read the posts.
+// Krazelo. The trade-off is that a link cannot be revoked: anyone who has it can read the posts.
 
 const VERSION = 1;
 /** Beyond this a link starts to break in chat apps and email, so the studio warns instead. */

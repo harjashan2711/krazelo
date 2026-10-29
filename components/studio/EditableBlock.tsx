@@ -1,7 +1,7 @@
 "use client";
 
 import { Check, Copy, Redo2, Undo2, Wand2 } from "lucide-react";
-import { useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Avatar } from "@/components/previews/PostPreviews";
 import { Button } from "@/components/ui/button";
 import { findAvoided } from "@/lib/brand";
@@ -33,13 +33,31 @@ export function AutoTextarea({
 }) {
   const ref = useRef<HTMLTextAreaElement>(null);
 
-  // Grow with the text. Layout effect so the height settles before paint.
-  useLayoutEffect(() => {
+  const fit = useCallback(() => {
     const el = ref.current;
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${Math.max(el.scrollHeight, minRows * 24)}px`;
-  }, [value, minRows]);
+  }, [minRows]);
+
+  // Grow with the text. Layout effect so the height settles before paint.
+  useLayoutEffect(fit, [value, fit]);
+
+  // The same text needs more lines when the box gets narrower (a resized window, a rotated phone, a
+  // panel shown after being hidden) and different lines once the web font arrives.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    let width = el.offsetWidth;
+    const observer = new ResizeObserver(() => {
+      if (el.offsetWidth === width) return;
+      width = el.offsetWidth;
+      fit();
+    });
+    observer.observe(el);
+    void document.fonts?.ready.then(fit);
+    return () => observer.disconnect();
+  }, [fit]);
 
   return (
     <textarea
@@ -176,7 +194,8 @@ export function EditableBlock({
           </span>
         )}
         <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+          {/* On touch screens a wrapped row of controls sits far enough down that the thumb areas don't overlap. */}
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 pointer-coarse:gap-y-5">
             <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm">{header}</div>
             <div className="-mr-1.5 ml-auto flex items-center gap-0.5">
               {hasHistory && (
@@ -204,7 +223,7 @@ export function EditableBlock({
                 <Wand2 /> <span className="max-sm:sr-only">Refine</span>
               </Button>
               <Button variant="quiet" size="sm" disabled={!value.trim()} onClick={copy}>
-                {copied ? <Check className="text-ok" /> : <Copy />} <span className="max-sm:sr-only">{copied ? "Copied" : "Copy"}</span>
+                {copied ? <Check className="check-in text-ok" /> : <Copy />} <span className="max-sm:sr-only">{copied ? "Copied" : "Copy"}</span>
               </Button>
             </div>
           </div>
@@ -289,7 +308,7 @@ export function EditableBlock({
         <div className="settle space-y-2.5 border-t px-4 py-3.5">
           <div className="flex flex-wrap gap-1.5">
             {REFINE_CHIPS.map((chip) => (
-              <Button key={chip} variant="outline" size="sm" className="rounded-full" disabled={busy} onClick={() => rewrite(`Make it ${chip.toLowerCase()}`)}>
+              <Button key={chip} variant="outline" size="sm" disabled={busy} onClick={() => rewrite(`Make it ${chip.toLowerCase()}`)}>
                 {chip}
               </Button>
             ))}
@@ -307,7 +326,7 @@ export function EditableBlock({
               maxLength={300}
               placeholder="Or say what to change, e.g. open with the number"
               aria-label={`Custom rewrite instruction for ${label}`}
-              className="h-9 min-w-0 flex-1 rounded-[var(--radius-control)] border bg-paper px-3 text-sm placeholder:text-muted focus:border-accent"
+              className="field h-9 min-w-0 flex-1 px-3 text-sm"
             />
             <Button type="submit" variant="primary" disabled={busy || !custom.trim()}>
               {busy ? "Rewriting…" : "Rewrite"}

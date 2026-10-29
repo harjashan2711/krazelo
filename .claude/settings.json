@@ -1,5 +1,6 @@
 {
   "enabledPlugins": {
-    "taste-skill@taste-skill": true
+    "taste-skill@taste-skill": true,
+    "frontend-design@claude-plugins-official": true
   }
 }

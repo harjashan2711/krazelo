@@ -80,7 +80,7 @@ export function SourcePanel({
           onChange={(e) => onUrl(e.target.value)}
           onKeyDown={submitOnShortcut}
           placeholder="Paste a YouTube link"
-          className="h-14 w-full min-w-0 rounded-[calc(var(--radius-surface)-4px)] border bg-paper px-4 text-base outline-none sm:w-auto sm:flex-1 placeholder:text-muted focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--accent)_22%,transparent)]"
+          className="field h-14 w-full min-w-0 px-4 text-base sm:w-auto sm:flex-1"
         />
         {running ? (
           <Button type="button" variant="outline" size="lg" className="h-14 sm:min-w-40" onClick={onCancel}>
@@ -108,9 +108,9 @@ export function SourcePanel({
               onKeyDown={submitOnShortcut}
               rows={7}
               placeholder="Paste the transcript. Lines that start with [02:15] keep their timestamps."
-              className="w-full rounded-[calc(var(--radius-surface)-4px)] border bg-paper p-3.5 text-sm leading-relaxed outline-none placeholder:text-muted focus:border-accent focus:shadow-[0_0_0_4px_color-mix(in_oklab,var(--accent)_22%,transparent)]"
+              className="field w-full p-3.5 text-sm leading-relaxed"
             />
-            <button type="button" onClick={() => onShowPaste(false)} className="mt-1.5 text-sm text-muted underline underline-offset-4 hover:text-ink">
+            <button type="button" onClick={() => onShowPaste(false)} className="mt-1.5 inline-flex min-h-11 items-center text-sm text-muted underline underline-offset-4 hover:text-ink sm:min-h-0">
               Hide the transcript box
             </button>
           </div>
@@ -118,14 +118,14 @@ export function SourcePanel({
           <button
             type="button"
             onClick={() => onShowPaste(true)}
-            className="mt-3 flex items-center gap-1.5 text-sm font-medium text-accent underline-offset-4 hover:underline"
+            className="mt-2 flex min-h-11 items-center gap-1.5 text-sm font-medium text-accent underline-offset-4 hover:underline sm:min-h-9"
           >
             <FileText className="size-4" aria-hidden="true" /> Paste a transcript instead
           </button>
         )}
 
         {error && (
-          <p role="alert" className="mt-3 flex items-start gap-2.5 rounded-[var(--radius-control)] border border-live/40 bg-live/10 p-3 text-sm">
+          <p role="alert" className="mt-3 flex items-start gap-2.5 bg-live-soft p-3 text-sm">
             <AlertCircle className="mt-0.5 size-4 shrink-0 text-live" aria-hidden="true" />
             <span>
               {error}{" "}
@@ -150,7 +150,7 @@ export function SourcePanel({
 
         {running && (
           <p className="mt-3 flex items-center gap-2 text-sm text-muted" role="status">
-            <span className="pulse-live size-2 rounded-full bg-accent" aria-hidden="true" />
+            <span className="pulse-live size-2 bg-accent" aria-hidden="true" />
             {stage || "Starting"}…
           </p>
         )}

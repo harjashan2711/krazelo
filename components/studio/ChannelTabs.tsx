@@ -82,7 +82,7 @@ export function ChannelTabs({
       <div
         role="tablist"
         aria-label="Post formats"
-        className="flex min-w-0 gap-1 overflow-x-auto scroll-thin rounded-[calc(var(--radius-surface)-2px)] border bg-sage/70 p-1 max-sm:[mask-image:linear-gradient(to_right,#000_88%,transparent)]"
+        className="flex min-w-0 gap-1 overflow-x-auto scroll-thin bg-sage p-1 max-sm:[mask-image:linear-gradient(to_right,#000_88%,transparent)]"
       >
         {tabs.map((tab, i) => {
           const selected = tab.id === active;
@@ -101,24 +101,24 @@ export function ChannelTabs({
               onClick={() => onChange(tab.id)}
               onKeyDown={(e) => onKeyDown(e, i)}
               className={cn(
-                "flex shrink-0 items-center gap-2 rounded-[calc(var(--radius-control)-1px)] px-4 py-2 text-sm font-medium",
+                "flex shrink-0 items-center gap-2 px-4 py-2 text-sm font-medium pointer-coarse:min-h-11",
                 selected
-                  ? "bg-surface text-ink shadow-[var(--shadow-raised)] ring-1 ring-[color-mix(in_oklab,var(--ink)_10%,transparent)]"
+                  ? "bg-surface text-ink shadow-[inset_0_-2px_0_var(--ink)]"
                   : "text-muted hover:text-ink"
               )}
             >
               {tab.label}
               {(flagCounts[tab.id] ?? 0) > 0 && (
                 <span
-                  className="grid min-w-4 place-items-center rounded-full bg-warn-soft px-1 font-mono text-[0.7rem] leading-4 text-warn"
+                  className="grid min-w-4 place-items-center bg-warn-soft px-1 font-mono text-[0.7rem] leading-4 text-warn"
                   aria-label={`${flagCounts[tab.id]} ${flagCounts[tab.id] === 1 ? "line needs" : "lines need"} a look`}
                 >
                   {flagCounts[tab.id]}
                 </span>
               )}
-              {tab.status === "writing" && <span className="pulse-live size-1.5 rounded-full bg-accent" aria-label="writing" />}
-              {tab.status === "waiting" && <span className="size-1.5 rounded-full bg-muted/50" aria-label="waiting" />}
-              {tab.status === "error" && <span className="size-1.5 rounded-full bg-live" aria-label="failed" />}
+              {tab.status === "writing" && <span className="pulse-live size-1.5 bg-accent" aria-label="writing" />}
+              {tab.status === "waiting" && <span className="size-1.5 bg-muted/50" aria-label="waiting" />}
+              {tab.status === "error" && <span className="size-1.5 bg-live" aria-label="failed" />}
             </button>
           );
         })}
@@ -128,7 +128,7 @@ export function ChannelTabs({
         <Popover open={menuOpen} onOpenChange={setMenuOpen}>
           <PopoverTrigger
             aria-label="Add a format"
-            className="flex h-[2.9rem] shrink-0 items-center gap-1.5 rounded-[calc(var(--radius-surface)-2px)] border border-dashed px-3 text-sm font-medium text-muted hover:border-[color-mix(in_oklab,var(--ink)_28%,var(--line))] hover:text-ink"
+            className="flex h-[2.9rem] shrink-0 items-center gap-1.5 border border-dashed px-3 text-sm font-medium text-muted hover:border-[color-mix(in_oklab,var(--ink)_28%,var(--line))] hover:text-ink"
           >
             <Plus className="size-4" aria-hidden="true" /> <span className="max-sm:sr-only">Add a format</span>
           </PopoverTrigger>

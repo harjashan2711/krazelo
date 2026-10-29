@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from "@/lib/site";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { MAX_AVOID_FIELD, MAX_SIGN_OFF, parseAvoidWords } from "@/lib/brand";
@@ -213,7 +214,7 @@ export async function POST(req: Request) {
         // The source resolved, so this run counts against the monthly allowance.
         if (usageClient && account?.userId) {
           await recordGeneration(usageClient, account.userId).catch((err) =>
-            console.error("[ScriptMatrix] could not record usage:", err)
+            console.error(`[${PRODUCT_NAME}] could not record usage:`, err)
           );
         }
 
@@ -238,7 +239,7 @@ export async function POST(req: Request) {
 
         const total = Date.now() - t0;
         console.log(
-          `[ScriptMatrix] ${source.sourceId} source=${sourceMs}ms ` +
+          `[${PRODUCT_NAME}] ${source.sourceId} source=${sourceMs}ms ` +
             Object.entries(timings)
               .map(([k, v]) => `${k}=${v}ms`)
               .join(" ") +
@@ -246,7 +247,7 @@ export async function POST(req: Request) {
         );
         emit({ type: "done", timings: { source: sourceMs, ...timings, total } });
       } catch (err) {
-        console.error("[ScriptMatrix] generation failed:", err);
+        console.error(`[${PRODUCT_NAME}] generation failed:`, err);
         emit({
           type: "error",
           error: "Something went wrong while generating. Try again, or paste the transcript.",

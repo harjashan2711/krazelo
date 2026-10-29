@@ -73,7 +73,7 @@ export function SourceStrip({
         aria-valuenow={scrubbable ? (playhead ?? 0) : undefined}
         aria-valuetext={scrubbable ? formatTimecode(playhead ?? 0) : undefined}
         className={cn(
-          "relative w-full overflow-visible rounded-[var(--radius-surface)] border border-white/10 bg-studio px-3 shadow-[inset_0_1px_0_rgb(255_255_255/0.05)] touch-pan-y",
+          "relative w-full overflow-visible rounded-[var(--radius-surface)] bg-studio px-3 touch-pan-y",
           heightClass,
           scrubbable && "cursor-ew-resize",
           dragging && "cursor-grabbing"
@@ -129,33 +129,34 @@ export function SourceStrip({
           })}
         </div>
 
-        {/* Pins */}
+        {/* Pins. Drawn once; with a fine pointer each is also a button. On touch screens pins sit too
+            close together for a thumb, so the row of buttons under the strip takes their place. */}
         {duration > 0 &&
-          pins.map((pin) => (
-            <button
-              key={pin.id}
-              type="button"
-              aria-label={`${pin.label} at ${formatTimecode(pin.sec)}`}
-              title={`${formatTimecode(pin.sec)} · ${pin.label}`}
-              onPointerDown={(e) => e.stopPropagation()}
-              onClick={() => onPinSelect?.(pin)}
-              className="absolute top-1.5 z-10 -ml-2 flex h-5 w-4 items-start justify-center focus-visible:outline-accent"
-              style={{ left: `calc(0.75rem + (100% - 1.5rem) * ${Math.min(1, pin.sec / duration)})` }}
-            >
-              <span
-                className={cn(
-                  "mt-0.5 block size-2.5 rotate-45 rounded-[1px] ring-2 ring-studio",
-                  pin.tone === "clip" ? "bg-on-studio" : "bg-[#8c9aff]"
-                )}
-              />
-            </button>
-          ))}
+          pins.map((pin) => {
+            const left = `calc(0.75rem + (100% - 1.5rem) * ${Math.min(1, pin.sec / duration)})`;
+            return (
+              <span key={pin.id}>
+                <span aria-hidden="true" className="pointer-events-none absolute top-1.5 z-10 -ml-2 flex h-5 w-4 justify-center" style={{ left }}>
+                  <PinMark tone={pin.tone} className="mt-0.5 size-2.5" />
+                </span>
+                <button
+                  type="button"
+                  aria-label={`${pin.label} at ${formatTimecode(pin.sec)}`}
+                  title={`${formatTimecode(pin.sec)} · ${pin.label}`}
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={() => onPinSelect?.(pin)}
+                  className="absolute top-1.5 z-10 -ml-2 h-5 w-4 after:absolute after:-inset-x-[14px] after:-inset-y-3 after:content-[''] focus-visible:outline-accent pointer-coarse:hidden"
+                  style={{ left }}
+                />
+              </span>
+            );
+          })}
 
         {/* Playhead */}
         {playRatio !== null && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-y-1.5 z-20 w-0.5 -translate-x-1/2 rounded-full bg-on-studio shadow-[0_0_0_2px_var(--studio),0_0_14px_2px_rgb(140_154_255/0.55)]"
+            className="pointer-events-none absolute inset-y-1.5 z-20 w-0.5 -translate-x-1/2 rounded-full bg-on-studio shadow-[0_0_0_2px_var(--studio)]"
             style={{ left: `calc(0.75rem + (100% - 1.5rem) * ${playRatio})` }}
           >
             <span className="absolute -top-0.5 left-1/2 block size-3 -translate-x-1/2 rounded-full bg-on-studio ring-2 ring-studio" />
@@ -170,6 +171,32 @@ export function SourceStrip({
         )}
         <span>{duration > 0 ? formatTimecode(duration) : "--:--"}</span>
       </div>
+
+      {duration > 0 && pins.length > 0 && (
+        <div role="group" aria-label="Jump to a moment" className="scroll-thin mt-2 hidden gap-1 overflow-x-auto pb-1 pointer-coarse:flex">
+          {pins.map((pin) => (
+            <button
+              key={pin.id}
+              type="button"
+              aria-label={`${pin.label} at ${formatTimecode(pin.sec)}`}
+              onClick={() => onPinSelect?.(pin)}
+              className="flex h-11 min-w-11 shrink-0 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-studio px-3 font-mono text-xs text-on-studio tabular active:scale-[0.97]"
+            >
+              <PinMark tone={pin.tone} className="size-2" />
+              {formatTimecode(pin.sec)}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
+  );
+}
+
+function PinMark({ tone, className }: { tone?: StripPin["tone"]; className?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={cn("block rotate-45 rounded-[1px] ring-2 ring-studio", tone === "clip" ? "bg-on-studio" : "bg-studio-bar", className)}
+    />
   );
 }

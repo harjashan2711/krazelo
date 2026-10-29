@@ -1,112 +1,170 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { SourceStrip, type StripPin } from "@/components/SourceStrip";
+import { useEffect, useId, useRef, useState } from "react";
 import { formatTimecode } from "@/lib/format";
-import { sampleClips, SAMPLE_THREAD, SAMPLE_TIMELINE, SAMPLE_TRANSCRIPT } from "@/lib/mock-fixtures";
+import { SAMPLE_THREAD, SAMPLE_TIMELINE, SAMPLE_TRANSCRIPT } from "@/lib/mock-fixtures";
+import { loadGsap, prefersReducedMotion } from "@/lib/motion";
 
 const START_AT = SAMPLE_THREAD[2].sourceSec ?? 118;
+const DURATION = SAMPLE_TIMELINE?.durationSec ?? 710;
+const RAW = SAMPLE_TIMELINE?.density ?? [];
+const BARS = 64;
+const DENSITY = Array.from({ length: BARS }, (_, i) => {
+  const from = Math.floor((i * RAW.length) / BARS);
+  const to = Math.max(from + 1, Math.floor(((i + 1) * RAW.length) / BARS));
+  const slice = RAW.slice(from, to);
+  return slice.length ? Math.max(...slice) : 0.1;
+});
 
-/** Hero demonstration: drag the playhead, see the sentence that was said and the post it became. */
+// Each thread post, and the line spoken at the second it cites.
+const MOMENTS = SAMPLE_THREAD.map((post) => {
+  const sec = post.sourceSec ?? 0;
+  const spoken =
+    SAMPLE_TRANSCRIPT.find((s) => s.sec === sec) ??
+    SAMPLE_TRANSCRIPT.reduce((a, b) => (Math.abs(b.sec - sec) < Math.abs(a.sec - sec) ? b : a));
+  return { sec, post: post.text, spoken };
+});
+
+const nearest = (sec: number) =>
+  MOMENTS.reduce((best, m, i) => (Math.abs(m.sec - sec) < Math.abs(MOMENTS[best].sec - sec) ? i : best), 0);
+
+/**
+ * Drag the playhead (a real range input), see the sentence that was said and the post it became.
+ * Until someone touches it, scrolling the section through the viewport moves the playhead.
+ */
 export function ProofDemo() {
-  const timeline = SAMPLE_TIMELINE;
-  const pins = useMemo<StripPin[]>(
-    () => [
-      ...SAMPLE_THREAD.map((p, i) => ({
-        id: `post-${i}`,
-        sec: p.sourceSec ?? 0,
-        label: `Post ${i + 1} of the thread`,
-        tone: "post" as const,
-      })),
-      ...sampleClips().map((c, i) => ({
-        id: `clip-${i}`,
-        sec: c.startSec,
-        label: `Clip: ${c.headline}`,
-        tone: "clip" as const,
-      })),
-    ],
-    []
-  );
-
+  const root = useRef<HTMLDivElement>(null);
+  const inputId = useId();
   const [playhead, setPlayhead] = useState(START_AT);
-  const touched = useRef(false);
+  // Announce changes only once the person drives the slider, not while scrolling moves it.
+  const [touched, setTouched] = useState(false);
+  const touchedRef = useRef(false);
+  const release = useRef<() => void>(() => {});
 
-  // A short intro sweep shows the strip is alive; any interaction cancels it.
   useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let raf = 0;
-    const began = performance.now();
-    const duration = 1500;
-    const tick = (now: number) => {
-      if (touched.current) return;
-      const p = Math.min(1, (now - began) / duration);
-      setPlayhead(Math.round(START_AT * (1 - Math.pow(1 - p, 3))));
-      if (p < 1) raf = requestAnimationFrame(tick);
+    const el = root.current;
+    if (!el || prefersReducedMotion()) return;
+    let cancelled = false;
+    // GSAP is fetched only as the section comes near, so a visit that never scrolls never loads it.
+    const near = new IntersectionObserver(
+      ([entry]) => {
+        if (!entry.isIntersecting) return;
+        near.disconnect();
+        void loadGsap().then(link);
+      },
+      { rootMargin: "600px 0px" }
+    );
+    near.observe(el);
+    const link = ({ gsap }: Awaited<ReturnType<typeof loadGsap>>) => {
+      if (cancelled || touchedRef.current) return;
+      const proxy = { sec: 0 };
+      const tween = gsap.to(proxy, {
+        sec: DURATION,
+        ease: "none",
+        scrollTrigger: { trigger: el, start: "top 85%", end: "bottom 40%", scrub: 0.6 },
+        onUpdate: () => {
+          if (!touchedRef.current) setPlayhead(Math.round(proxy.sec));
+        },
+      });
+      release.current = () => {
+        tween.scrollTrigger?.kill();
+        tween.kill();
+      };
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelled = true;
+      near.disconnect();
+      release.current();
+    };
   }, []);
 
-  const scrub = (sec: number) => {
-    touched.current = true;
-    setPlayhead(sec);
+  const takeOver = () => {
+    if (touchedRef.current) return;
+    touchedRef.current = true;
+    setTouched(true);
+    release.current();
   };
 
-  // The post nearest the playhead, and the line that was spoken at the second it cites.
-  const activeIndex = SAMPLE_THREAD.reduce(
-    (best, post, i) =>
-      Math.abs((post.sourceSec ?? 0) - playhead) < Math.abs((SAMPLE_THREAD[best].sourceSec ?? 0) - playhead)
-        ? i
-        : best,
-    0
-  );
-  const post = SAMPLE_THREAD[activeIndex];
-  const spoken =
-    SAMPLE_TRANSCRIPT.find((s) => s.sec === post.sourceSec) ??
-    SAMPLE_TRANSCRIPT.reduce((a, b) => (Math.abs(b.sec - (post.sourceSec ?? 0)) < Math.abs(a.sec - (post.sourceSec ?? 0)) ? b : a));
+  const active = nearest(playhead);
+  const ratio = Math.min(1, playhead / DURATION);
+  const live = touched ? "polite" : "off";
 
   return (
-    <div>
-      <SourceStrip
-        timeline={timeline}
-        pins={pins}
-        playhead={playhead}
-        onScrub={scrub}
-        onPinSelect={(pin) => scrub(pin.sec)}
-        label="Sample talk, about twelve minutes. Drag the playhead to a different moment."
-        heightClass="h-28 sm:h-32"
-      />
-
-      <div className="mt-5 grid gap-3 md:grid-cols-[1fr_auto_1fr] md:gap-0 md:items-stretch">
-        <section aria-live="polite" className="rounded-[var(--radius-surface)] border bg-paper p-5">
-          <h3 className="text-sm font-medium text-muted">
-            You said, at <span className="font-mono tabular text-ink">{formatTimecode(spoken.sec)}</span>
-          </h3>
-          <blockquote key={`q-${activeIndex}`} className="reading settle mt-2 text-[1.0625rem]">
-            “{spoken.text}”
-          </blockquote>
-        </section>
-
-        <div aria-hidden="true" className="relative hidden w-16 items-center justify-center md:flex">
-          <span className="absolute inset-x-0 top-1/2 h-px bg-accent" />
-          <span className="relative z-10 rounded-full bg-accent px-2 py-0.5 font-mono text-xs tabular text-on-accent">
-            {formatTimecode(post.sourceSec)}
+    <div ref={root}>
+      <div className="s-proof">
+        <div className="s-proof-strip" aria-hidden="true">
+          <div className="s-proof-bars">
+            {DENSITY.map((d, i) => (
+              <span key={i} data-on={(i + 0.5) / BARS <= ratio} style={{ height: `${Math.max(8, d * 100)}%` }} />
+            ))}
+          </div>
+          {MOMENTS.map((m, i) => (
+            <span key={m.sec} className="s-proof-tick" data-on={i === active} style={{ left: `calc(12px + (100% - 24px) * ${m.sec / DURATION})` }} />
+          ))}
+          <span className="s-proof-track">
+            <span className="s-proof-head" style={{ transform: `translateX(${ratio * 100}%)` }}>
+              <span />
+            </span>
           </span>
         </div>
+        <label htmlFor={inputId} className="sr-only">
+          Playhead position in the sample talk
+        </label>
+        <input
+          id={inputId}
+          type="range"
+          className="s-proof-range"
+          min={0}
+          max={DURATION}
+          step={5}
+          value={playhead}
+          aria-valuetext={`${formatTimecode(playhead)}, post ${active + 1} of ${MOMENTS.length}`}
+          onPointerDown={takeOver}
+          onKeyDown={takeOver}
+          onChange={(e) => {
+            takeOver();
+            setPlayhead(Number(e.target.value));
+          }}
+        />
+        <div className="s-proof-time s-mono" aria-hidden="true">
+          <span>0:00</span>
+          <span className="s-proof-now">{formatTimecode(playhead)}</span>
+          <span>{formatTimecode(DURATION)}</span>
+        </div>
+      </div>
 
-        <section aria-live="polite" className="rounded-[var(--radius-surface)] border border-accent/25 bg-accent-soft p-5">
-          <h3 className="text-sm font-medium text-muted">
-            It became post <span className="tabular text-ink">{activeIndex + 1}</span> of {SAMPLE_THREAD.length} in the X thread
+      <div className="s-proof-pair">
+        <section aria-live={live} className="s-proof-card">
+          <h3 className="s-mono">
+            YOU SAID, AT <b>{formatTimecode(MOMENTS[active].spoken.sec)}</b>
           </h3>
-          <p key={`p-${activeIndex}`} className="settle mt-2 text-[1.0625rem] leading-relaxed">
-            {post.text}
-          </p>
+          {/* Every line sits in the same grid cell, so the card is always as tall as the longest one
+              and nothing below it moves as the playhead changes. */}
+          <div className="s-stack">
+            {MOMENTS.map((m, i) => (
+              <blockquote key={m.sec} className={i === active ? "s-swap-in" : undefined} data-active={i === active}>
+                “{m.spoken.text}”
+              </blockquote>
+            ))}
+          </div>
+        </section>
+        <section aria-live={live} className="s-proof-card" data-tone="lime">
+          <h3 className="s-mono">
+            IT BECAME POST {active + 1} OF {MOMENTS.length} IN THE X THREAD
+          </h3>
+          <div className="s-stack">
+            {MOMENTS.map((m, i) => (
+              <p key={m.sec} className={i === active ? "s-swap-in" : undefined} data-active={i === active}>
+                {m.post}
+              </p>
+            ))}
+          </div>
         </section>
       </div>
 
-      <p className="mt-4 text-sm text-muted">
-        Sample talk written for this page. Colored diamonds mark thread posts and white diamonds mark clip moments. Drag
-        the playhead, press a diamond, or use the arrow keys.
+      <p className="s-proof-note">
+        Sample talk written for this page. Each tick marks the second a thread post cites. Drag the playhead, or focus it and use
+        the arrow keys.
       </p>
     </div>
   );

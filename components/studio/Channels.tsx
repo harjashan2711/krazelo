@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, Download, ExternalLink, ImageDown, RotateCw } from "lucide-react";
+import { Download, ExternalLink, ImageDown, RotateCw } from "lucide-react";
 import { useSyncExternalStore } from "react";
 import { handleFor } from "@/components/previews/PostPreviews";
 import { Button } from "@/components/ui/button";
@@ -13,7 +13,9 @@ import { DEFAULT_PREFS, prefsStore, updatePrefs } from "@/lib/storage";
 import type { Campaign, ClipMoment, FormatId, Verification } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { nearestSegment } from "@/lib/verification";
+import { CopyButton } from "./CopyButton";
 import { EditableBlock } from "./EditableBlock";
+import { FILE_PREFIX } from "@/lib/site";
 
 export interface PanelProps {
   campaign: Campaign;
@@ -37,16 +39,16 @@ export interface PanelProps {
 }
 
 const VERDICT_STYLE: Record<Verification, string> = {
-  Verified: "bg-ok-soft text-ok",
+  Verified: "bg-mint text-[#232323]",
   Paraphrased: "bg-warn-soft text-warn",
-  "Not found": "bg-live/15 text-live",
+  "Not found": "bg-ink text-paper",
 };
 
 function Skeleton({ lines = 3 }: { lines?: number }) {
   return (
     <div className="card relative space-y-2.5 overflow-hidden p-4" aria-hidden="true">
       {Array.from({ length: lines }, (_, i) => (
-        <div key={i} className="h-3.5 rounded-full bg-sage" style={{ width: `${92 - i * 14}%` }} />
+        <div key={i} className="h-3.5 bg-sage" style={{ width: `${92 - i * 14}%` }} />
       ))}
       <div className="shimmer absolute inset-0" />
     </div>
@@ -80,11 +82,11 @@ export function PanelShell({
           </h2>
           <p className="mt-1 text-sm text-muted">{note}</p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5 pointer-coarse:gap-y-3">
           {section.status === "waiting" && <span className="text-sm text-muted">Waiting for the model…</span>}
           {section.status === "writing" && (
             <span className="flex items-center gap-1.5 text-sm text-muted" role="status">
-              <span className="pulse-live size-2 rounded-full bg-accent" aria-hidden="true" /> Writing
+              <span className="pulse-live size-2 bg-accent" aria-hidden="true" /> Writing
             </span>
           )}
           {actions}
@@ -98,7 +100,7 @@ export function PanelShell({
       </header>
 
       {section.status === "error" && (
-        <p role="alert" className="rounded-[var(--radius-surface)] border border-live/40 bg-live/10 px-4 py-3 text-sm">
+        <p role="alert" className="bg-live-soft px-4 py-3 text-sm">
           {section.error ?? "This section could not be generated."}
         </p>
       )}
@@ -107,17 +109,19 @@ export function PanelShell({
   );
 }
 
-function TimeChip({ sec, active, onJump }: { sec: number; active: boolean; onJump: (sec: number) => void }) {
+// Chips bounce in as their posts land; when a whole set appears at once they follow each other by 140ms.
+function TimeChip({ sec, index = 0, active, onJump }: { sec: number; index?: number; active: boolean; onJump: (sec: number) => void }) {
   return (
     <button
       type="button"
       onClick={() => onJump(sec)}
       aria-expanded={active}
       className={cn(
-        "rounded-full px-2 py-0.5 font-mono text-xs tabular text-accent hover:brightness-125",
-        active ? "bg-accent text-on-accent hover:brightness-100" : "bg-accent-soft"
+        "chip-in relative px-2 py-0.5 font-mono text-xs tabular text-accent after:absolute after:inset-x-0 after:-inset-y-3 after:content-[''] hover:underline",
+        active ? "bg-accent text-on-accent" : "bg-accent-soft"
       )}
       title="Show the moment this came from"
+      style={{ animationDelay: `${Math.min(index, 8) * 140}ms` }}
     >
       Said at {formatTimecode(sec)}
     </button>
@@ -158,14 +162,14 @@ export function NameField() {
   const prefs = useSyncExternalStore(prefsStore.subscribe, prefsStore.getSnapshot, prefsStore.getServerSnapshot);
   const value = prefs.displayName === DEFAULT_PREFS.displayName ? "" : prefs.displayName;
   return (
-    <label className="flex items-center gap-2 text-sm text-muted">
+    <label className="flex items-center gap-2 text-sm text-muted pointer-coarse:min-h-11">
       <span className="whitespace-nowrap">Shown as</span>
       <input
         value={value}
         maxLength={40}
         placeholder="Your name"
         onChange={(e) => updatePrefs({ displayName: e.target.value })}
-        className="h-8 w-32 rounded-[var(--radius-control)] border bg-paper px-2.5 text-sm text-ink placeholder:text-muted focus:border-accent"
+        className="field h-8 w-32 px-2.5 text-sm"
       />
     </label>
   );
@@ -187,15 +191,7 @@ export function ThreadPanel(props: PanelProps & { numbered: boolean; onNumbered:
     else onNotice((await copyToClipboard(first)) ? "Too long for a link, so it is copied. Paste it into X" : "Too long for a link");
   };
 
-  const copyAll = async () => {
-    const text = campaign.thread.map((p, i) => (numbered ? `${i + 1}/${total} ${p.text}` : p.text)).join("\n\n");
-    try {
-      await navigator.clipboard.writeText(text);
-      onCopied("Thread");
-    } catch {
-      /* The clipboard can be blocked; the per-post buttons report that case. */
-    }
-  };
+  const threadText = () => campaign.thread.map((p, i) => (numbered ? `${i + 1}/${total} ${p.text}` : p.text)).join("\n\n");
 
   return (
     <PanelShell
@@ -208,13 +204,13 @@ export function ThreadPanel(props: PanelProps & { numbered: boolean; onNumbered:
         total > 0 && !writing ? (
           <>
             <NameField />
-            <label className="mx-1 flex items-center gap-1.5 whitespace-nowrap text-sm text-muted">
+            <label className="mx-1 flex items-center gap-1.5 whitespace-nowrap text-sm text-muted pointer-coarse:min-h-11">
               <input type="checkbox" checked={numbered} onChange={(e) => onNumbered(e.target.checked)} className="size-4 accent-[var(--accent)]" />
               Number posts
             </label>
-            <Button variant="outline" size="sm" onClick={copyAll}>
-              <Copy /> Copy thread
-            </Button>
+            <CopyButton variant="outline" size="sm" text={threadText} onCopied={() => onCopied("Thread")}>
+              Copy thread
+            </CopyButton>
             <Button variant="outline" size="sm" onClick={() => void openInX()} title="Opens X with the first post filled in">
               <ExternalLink /> Open in X
             </Button>
@@ -247,7 +243,7 @@ export function ThreadPanel(props: PanelProps & { numbered: boolean; onNumbered:
                   <span className="font-mono text-xs tabular text-muted">
                     {i + 1}/{total}
                   </span>
-                  {typeof sec === "number" && <TimeChip sec={sec} active={open} onJump={onJump} />}
+                  {typeof sec === "number" && <TimeChip sec={sec} index={i} active={open} onJump={onJump} />}
                 </>
               }
               meter={
@@ -356,7 +352,7 @@ export function ClipsPanel(props: PanelProps) {
         startSec: clip.startSec,
         timeline: campaign.timeline,
       });
-      downloadBlob(`scriptmatrix-quote-${slugify(clip.headline)}.png`, blob);
+      downloadBlob(`${FILE_PREFIX}-quote-${slugify(clip.headline)}.png`, blob);
       onNotice("Quote card saved");
     } catch (err) {
       onNotice(err instanceof Error ? err.message : "Couldn't make the card");
@@ -375,7 +371,7 @@ export function ClipsPanel(props: PanelProps) {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => downloadText(`scriptmatrix-clips-${campaign.videoId}.srt`, clipsToSrt(campaign), "text/plain")}
+            onClick={() => downloadText(`${FILE_PREFIX}-clips-${campaign.videoId}.srt`, clipsToSrt(campaign), "text/plain")}
           >
             <Download /> Download .srt
           </Button>
@@ -387,12 +383,12 @@ export function ClipsPanel(props: PanelProps) {
           <li key={i} className="card p-4">
             <div className="flex flex-wrap items-center gap-2">
               {campaign.hasTiming !== false && (
-                <TimeChip sec={clip.startSec} active={props.activeSec === clip.startSec} onJump={onJump} />
+                <TimeChip sec={clip.startSec} index={i} active={props.activeSec === clip.startSec} onJump={onJump} />
               )}
               <h3 className="font-semibold">{clip.headline}</h3>
               <span className="ml-auto flex items-center gap-1">
                 {!writing && (
-                  <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-semibold", VERDICT_STYLE[clip.verification])}>
+                  <span className={cn("px-2.5 py-0.5 text-xs font-semibold", VERDICT_STYLE[clip.verification])}>
                     {clip.verification}
                   </span>
                 )}
@@ -401,7 +397,7 @@ export function ClipsPanel(props: PanelProps) {
                     <ImageDown /> <span className="max-sm:sr-only">Image</span>
                   </Button>
                 )}
-                <CopyButton text={clip.quote} label={`Quote ${i + 1}`} onCopied={onCopied} />
+                <QuoteCopy text={clip.quote} label={`Quote ${i + 1}`} onCopied={onCopied} />
               </span>
             </div>
             <blockquote className="reading mt-2.5 text-[1.05rem]">&ldquo;{clip.quote}&rdquo;</blockquote>
@@ -432,7 +428,7 @@ export function HooksPanel(props: PanelProps) {
     >
       <div className="space-y-3">
         {campaign.thesis && (
-          <div className="rounded-[var(--radius-surface)] border border-accent/30 bg-accent-soft p-4">
+          <div className="bg-accent-soft p-4">
             <h3 className="text-sm font-semibold text-accent">Core thesis</h3>
             <p className={cn("reading mt-1 text-[1.05rem]", writing && campaign.hooks.length === 0 && "writing")}>{campaign.thesis}</p>
           </div>
@@ -499,21 +495,6 @@ export function NewsletterPanel(props: PanelProps) {
   );
 }
 
-function CopyButton({ text, label, onCopied }: { text: string; label: string; onCopied: (label: string) => void }) {
-  return (
-    <Button
-      variant="quiet"
-      size="sm"
-      onClick={async () => {
-        try {
-          await navigator.clipboard.writeText(text);
-          onCopied(label);
-        } catch {
-          /* Clipboard blocked: nothing else to do for a one-line quote. */
-        }
-      }}
-    >
-      <Copy /> <span className="max-sm:sr-only">Copy</span>
-    </Button>
-  );
+function QuoteCopy({ text, label, onCopied }: { text: string; label: string; onCopied: (label: string) => void }) {
+  return <CopyButton variant="quiet" size="sm" compact text={() => text} onCopied={() => onCopied(label)} />;
 }

@@ -6,7 +6,7 @@ import { DEFAULT_PREFS, prefsStore, updatePrefs } from "@/lib/storage";
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 
 const field =
-  "h-10 w-full rounded-[var(--radius-control)] border bg-surface px-3 text-sm placeholder:text-muted focus:border-accent";
+  "field h-10 w-full px-3 text-sm";
 
 function Field({ label, hint, children, htmlFor }: { label: string; hint?: string; children: React.ReactNode; htmlFor: string }) {
   return (
@@ -92,7 +92,7 @@ export function BrandSheet({ open, onOpenChange }: { open: boolean; onOpenChange
             <textarea
               id={`${id}-avoid`}
               rows={3}
-              className="w-full rounded-[var(--radius-control)] border bg-surface p-3 text-sm leading-relaxed placeholder:text-muted focus:border-accent"
+              className="field w-full p-3 text-sm leading-relaxed"
               value={prefs.avoidWords}
               maxLength={MAX_AVOID_FIELD}
               placeholder="leverage, synergy, circle back"

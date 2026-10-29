@@ -42,7 +42,8 @@ export function SourceInfo({ campaign, live, activeSec, onActiveSec, onPinSelect
     <section aria-label="Source" className="card space-y-4 p-4 sm:p-5">
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <h2 className="heading line-clamp-2 text-xl sm:text-2xl">{campaign.videoTitle || "Reading the source…"}</h2>
+          {/* The results view's one h1: the video is what this page is about. */}
+          <h1 className="line-clamp-2 text-xl font-semibold leading-tight tracking-[-0.015em] sm:text-2xl">{campaign.videoTitle || "Reading the source…"}</h1>
           <p className="mt-1 text-sm text-muted">
             {campaign.videoAuthor}
             {campaign.origin && `${campaign.videoAuthor ? " · " : ""}${ORIGIN_LABEL[campaign.origin]}`}

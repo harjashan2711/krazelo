@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import { getStripe, planForPrice } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { PRODUCT_NAME } from "@/lib/site";
 
 type Admin = NonNullable<ReturnType<typeof createAdminClient>>;
 
@@ -71,14 +72,14 @@ export async function POST(req: Request) {
       case "invoice.paid":
       case "charge.refunded":
       case "charge.dispute.created":
-        console.warn(`[ScriptMatrix] stripe ${event.type} ${event.id}`);
+        console.warn(`[${PRODUCT_NAME}] stripe ${event.type} ${event.id}`);
         break;
 
       default:
         break;
     }
   } catch (err) {
-    console.error("[ScriptMatrix] webhook handler failed:", err);
+    console.error(`[${PRODUCT_NAME}] webhook handler failed:`, err);
     // A non-2xx makes Stripe retry, and every handler above is safe to run twice.
     return NextResponse.json({ error: "Handler failed." }, { status: 500 });
   }

@@ -1,8 +1,9 @@
+import { PRODUCT_NAME } from "../site";
 // Turning what a model provider said into a sentence a person can act on. A section can fail on
 // several models in a row, so every failure is looked at and the most useful one wins.
 
 export const DAILY_LIMIT_MESSAGE =
-  "ScriptMatrix has reached its daily AI limit. It resets within 24 hours, so please try again then.";
+  `${PRODUCT_NAME} has reached its daily AI limit. It resets within 24 hours, so please try again then.`;
 
 const BUSY_MESSAGE = "The AI service is busy right now. Try this section again in a minute.";
 const KEY_MESSAGE = "The AI service rejected the API key. Check GOOGLE_GENERATIVE_AI_API_KEY.";

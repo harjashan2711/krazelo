@@ -12,18 +12,29 @@ export interface AccountInfo {
   usage: { used: number; limit: number };
 }
 
+// Components that mount together (the two paid plans on the pricing table) share one request.
+// It is forgotten once answered, so a later visit still asks afresh.
+let inFlight: Promise<AccountInfo | null> | null = null;
+
+function loadAccount(): Promise<AccountInfo | null> {
+  inFlight ??= fetch("/api/me")
+    .then((res) => (res.ok ? (res.json() as Promise<AccountInfo>) : null))
+    .catch(() => null)
+    .finally(() => {
+      inFlight = null;
+    });
+  return inFlight;
+}
+
 /** Who is signed in and what plan they are on. `null` until the first answer arrives. */
 export function useAccount(): AccountInfo | null {
   const [account, setAccount] = useState<AccountInfo | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    fetch("/api/me")
-      .then((res) => (res.ok ? (res.json() as Promise<AccountInfo>) : null))
-      .then((data) => {
-        if (!cancelled) setAccount(data);
-      })
-      .catch(() => undefined);
+    loadAccount().then((data) => {
+      if (!cancelled) setAccount(data);
+    });
     return () => {
       cancelled = true;
     };

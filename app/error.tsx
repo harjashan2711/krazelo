@@ -2,10 +2,11 @@
 
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { PRODUCT_NAME } from "@/lib/site";
 
 export default function ErrorPage({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    console.error("[ScriptMatrix] unhandled error:", error);
+    console.error(`[${PRODUCT_NAME}] unhandled error:`, error);
   }, [error]);
 
   return (
