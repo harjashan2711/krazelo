@@ -64,3 +64,8 @@ Erode_Complete/
 
 # Krazelo brand source kit (local reference only)
 krazelo-brand/
+
+# OpenNext Cloudflare build output and local Wrangler state
+/.open-next/
+/.wrangler/
+.dev.vars*

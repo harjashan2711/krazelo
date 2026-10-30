@@ -15,6 +15,9 @@ const eslintConfig = defineConfig([
     // Vendored agent skills and review captures are not application code.
     ".claude/**",
     ".impeccable/**",
+    // OpenNext Cloudflare build output and local Wrangler state.
+    ".open-next/**",
+    ".wrangler/**",
   ]),
 ]);
 

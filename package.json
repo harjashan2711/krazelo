@@ -14,12 +14,15 @@
     "evals:fetch": "node scripts/evals-fetch.mjs",
     "evals": "vitest run --config vitest.evals.config.ts",
     "evals:accept": "node scripts/evals-accept.mjs",
-    "evals:compare": "node scripts/evals-compare.mjs"
+    "evals:compare": "node scripts/evals-compare.mjs",
+    "cf:build": "opennextjs-cloudflare build",
+    "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview"
   },
   "dependencies": {
     "@ai-sdk/google": "^4.0.104",
     "@ai-sdk/groq": "^4.0.72",
     "@base-ui/react": "^1.9.0",
+    "@opennextjs/cloudflare": "^1.20.14",
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "2.118.0",
     "ai": "^7.0.152",
@@ -46,6 +49,7 @@
     "eslint-config-next": "16.4.3",
     "tailwindcss": "^4",
     "typescript": "^5",
-    "vitest": "^3.2.7"
+    "vitest": "^3.2.7",
+    "wrangler": "^4.156.0"
   }
 }
